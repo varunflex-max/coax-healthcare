@@ -47,6 +47,12 @@ const ALL_ADMIN_NAV_ITEMS: AdminNavItem[] = [
     group: "Clinic setup",
   },
   {
+    label: "Verification",
+    hrefSuffix: "/verification",
+    requiredPermission: "clinic:settings",
+    group: "Clinic setup",
+  },
+  {
     label: "Subscription & Billing",
     hrefSuffix: "/billing",
     requiredPermission: "subscription:manage",

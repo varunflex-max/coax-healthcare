@@ -31,7 +31,11 @@ export async function GET(
       .is("deleted_at", null)
       .maybeSingle();
 
-    if (clinicErr || !clinic) {
+    if (clinicErr) {
+      throw new AppError("INTERNAL_ERROR", "Unable to load clinic.");
+    }
+
+    if (!clinic) {
       throw new AppError("NOT_FOUND", "Clinic not found.");
     }
 
@@ -42,11 +46,18 @@ export async function GET(
       );
     }
 
-    const { data: sub } = await supabase
+    const { data: sub, error: subErr } = await supabase
       .from("subscriptions")
       .select("plan_type, status, trial_ends_at, current_period_end, updated_at")
       .eq("id", clinic.subscription_id)
       .maybeSingle();
+
+    if (subErr) {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Unable to verify clinic subscription status.",
+      );
+    }
 
     if (
       !sub ||
@@ -69,10 +80,10 @@ export async function GET(
     await requireSensitiveStepUp(user);
 
     const [
-      { data: patients, count: patientCount },
-      { data: appointments, count: appointmentCount },
-      { data: clinicalVisits, count: clinicalVisitCount },
-      { data: treatments, count: treatmentCount },
+      { data: patients, count: patientCount, error: patientsErr },
+      { data: appointments, count: appointmentCount, error: appointmentsErr },
+      { data: clinicalVisits, count: clinicalVisitCount, error: visitsErr },
+      { data: treatments, count: treatmentCount, error: treatmentsErr },
     ] = await Promise.all([
       supabase
         .from("patients")
@@ -109,7 +120,14 @@ export async function GET(
         .limit(500),
     ]);
 
-    await recordClinicAuditEvent(supabase, {
+    if (patientsErr || appointmentsErr || visitsErr || treatmentsErr) {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Unable to generate complete clinic export. Please try again.",
+      );
+    }
+
+    await recordClinicAuditEvent({
       clinicId,
       actorUserId: user.id,
       action: "clinic.data_exported",

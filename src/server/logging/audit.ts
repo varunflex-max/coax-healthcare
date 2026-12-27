@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export interface AuditEventInput {
   clinicId: string;
@@ -11,13 +12,17 @@ export interface AuditEventInput {
 
 /**
  * Records an append-only clinic activity/audit event.
+ * Writes use the service-role client intentionally: direct client INSERTs on
+ * clinic_activity_logs are revoked by migration 0014 so members cannot forge
+ * audit entries via PostgREST. Callers must therefore invoke this only after
+ * server-side authentication/authorization checks.
  * Never stores passwords, tokens, or sensitive clinical note bodies.
  */
 export async function recordClinicAuditEvent(
-  supabase: SupabaseClient,
   event: AuditEventInput,
 ): Promise<void> {
-  const { error } = await supabase.from("clinic_activity_logs").insert({
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.from("clinic_activity_logs").insert({
     clinic_id: event.clinicId,
     actor_user_id: event.actorUserId,
     action: event.action,

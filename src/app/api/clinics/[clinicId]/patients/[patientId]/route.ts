@@ -18,8 +18,10 @@ export async function GET(
     const ctx = await requireClinicPermission(clinicId, "patients:read");
     const supabase = await createSupabaseServerClient();
 
-    const [{ data: patient, error: patErr }, { data: appointments }] =
-      await Promise.all([
+    const [
+      { data: patient, error: patErr },
+      { data: appointments, error: apptErr },
+    ] = await Promise.all([
         supabase
           .from("patients")
           .select(
@@ -40,11 +42,22 @@ export async function GET(
           .limit(100),
       ]);
 
-    if (patErr || !patient) {
+    if (patErr) {
+      throw new AppError("INTERNAL_ERROR", "Unable to load patient.");
+    }
+
+    if (!patient) {
       throw new AppError("NOT_FOUND", "Patient not found in this clinic.");
     }
 
-    await recordClinicAuditEvent(supabase, {
+    if (apptErr) {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Unable to load patient appointments.",
+      );
+    }
+
+    await recordClinicAuditEvent({
       clinicId,
       actorUserId: ctx.user.id,
       action: "patient.viewed",

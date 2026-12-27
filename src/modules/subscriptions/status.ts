@@ -19,6 +19,7 @@ export interface SubscriptionStatusInput {
   planType: string | null | undefined;
   trialEndsAt: string | null | undefined;
   currentPeriodEnd: string | null | undefined;
+  cancelAtPeriodEnd?: boolean | null;
 }
 
 function toTime(value: string | null | undefined): number | null {
@@ -52,7 +53,11 @@ export function detectSubscriptionLock(
   }
 
   const periodEnds = toTime(input.currentPeriodEnd);
-  if (periodEnds !== null && periodEnds <= nowMs) return "billing_period_ended";
+  if (periodEnds !== null && periodEnds <= nowMs) {
+    return input.cancelAtPeriodEnd
+      ? "subscription_cancelled"
+      : "billing_period_ended";
+  }
 
   return null;
 }

@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
 import { clinicLocalMinutesToUtc } from "@/modules/scheduling/service";
 import { requireClinicPermission } from "@/server/authorization/rbac";
+import { filterAndRedactScheduleRequests } from "@/server/authorization/schedule-privacy";
 import { AppError, toErrorResponse } from "@/server/errors/app-error";
 import { recordClinicAuditEvent } from "@/server/logging/audit";
 import { assertSameOrigin } from "@/server/http/request";
@@ -51,7 +52,7 @@ export async function GET(
   try {
     const { clinicId } = await context.params;
     uuidSchema.parse(clinicId);
-    await requireClinicPermission(clinicId, "dashboard:read");
+    const ctx = await requireClinicPermission(clinicId, "dashboard:read");
     const supabase = await createSupabaseServerClient();
 
     const [{ data: schedules }, { data: requests }] = await Promise.all([
@@ -75,7 +76,10 @@ export async function GET(
       ok: true,
       data: {
         schedules: schedules ?? [],
-        requests: requests ?? [],
+        requests: filterAndRedactScheduleRequests(requests ?? [], {
+          membershipId: ctx.membershipId,
+          roles: ctx.roles,
+        }),
       },
     });
   } catch (err) {
@@ -164,7 +168,7 @@ export async function POST(
       throw new AppError("INTERNAL_ERROR", "Unable to submit leave request.");
     }
 
-    await recordClinicAuditEvent(supabase, {
+    await recordClinicAuditEvent({
       clinicId,
       actorUserId: ctx.user.id,
       action: "schedule_request.submitted",
@@ -211,7 +215,7 @@ export async function PATCH(
       throw new AppError("NOT_FOUND", "Schedule request not found.");
     }
 
-    await recordClinicAuditEvent(supabase, {
+    await recordClinicAuditEvent({
       clinicId,
       actorUserId: ctx.user.id,
       action: `schedule_request.${parsed.status}`,

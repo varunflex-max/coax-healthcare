@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { NextRequest } from "next/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   LEGAL_DOCUMENTS,
   LEGAL_DOC_TYPES,
@@ -25,7 +25,9 @@ import {
   getClientIp,
   hashIpForAudit,
   isSameOriginRequest,
+  resolveClientIp,
 } from "@/server/http/request";
+import { AppError } from "@/server/errors/app-error";
 import { GET as legalGet, POST as legalPost } from "@/app/api/legal/accept/route";
 import { POST as stepUpPost } from "@/app/api/auth/step-up/route";
 import { POST as resendPost } from "@/app/api/auth/resend-verification/route";
@@ -161,24 +163,98 @@ describe("step-up token and MFA evaluation", () => {
 
   it("fails closed when no step-up session or cookie exists", async () => {
     await expect(requireSensitiveStepUp({ id: userId })).rejects.toMatchObject({
-      code: "FORBIDDEN",
-      message: expect.stringContaining("STEP_UP_REQUIRED"),
+      code: "INTERNAL_ERROR",
+      message: "Unable to verify your security level. Please try again.",
     });
   });
 });
 
 describe("same-origin request guard and IP helpers", () => {
-  it("allows missing Origin for non-browser clients and same-origin browsers", () => {
+  const HOST = "app.coax.test";
+
+  it("fails closed when Origin is absent unless Sec-Fetch-Site is same-origin", () => {
     expect(
-      isSameOriginRequest({ origin: null, host: "app.coax.test", secFetchSite: null }),
+      isSameOriginRequest({ origin: null, host: HOST, secFetchSite: null }),
+    ).toBe(false);
+    expect(
+      isSameOriginRequest({
+        origin: null,
+        host: HOST,
+        secFetchSite: "same-site",
+      }),
+    ).toBe(false);
+    expect(
+      isSameOriginRequest({
+        origin: null,
+        host: HOST,
+        secFetchSite: "cross-site",
+      }),
+    ).toBe(false);
+    expect(
+      isSameOriginRequest({ origin: null, host: HOST, secFetchSite: "none" }),
+    ).toBe(false);
+    expect(
+      isSameOriginRequest({ origin: null, host: HOST, secFetchSite: "weird" }),
+    ).toBe(false);
+    expect(
+      isSameOriginRequest({
+        origin: null,
+        host: HOST,
+        secFetchSite: "same-origin",
+      }),
+    ).toBe(true);
+    expect(
+      isSameOriginRequest({
+        origin: "",
+        host: HOST,
+        secFetchSite: "same-origin",
+      }),
+    ).toBe(true);
+  });
+
+  it("accepts matching http(s) origins and rejects weaker Sec-Fetch-Site values", () => {
+    expect(
+      isSameOriginRequest({
+        origin: "https://app.coax.test",
+        host: HOST,
+        secFetchSite: "same-origin",
+      }),
+    ).toBe(true);
+    expect(
+      isSameOriginRequest({
+        origin: "HTTPS://APP.COAX.TEST",
+        host: HOST,
+        secFetchSite: null,
+      }),
+    ).toBe(true);
+    expect(
+      isSameOriginRequest({
+        origin: "http://app.coax.test:3000",
+        host: "app.coax.test:3000",
+        secFetchSite: "same-origin",
+      }),
     ).toBe(true);
     expect(
       isSameOriginRequest({
         origin: "https://app.coax.test",
-        host: "app.coax.test",
-        secFetchSite: "same-origin",
+        host: HOST,
+        secFetchSite: "same-site",
       }),
-    ).toBe(true);
+    ).toBe(false);
+    expect(
+      isSameOriginRequest({
+        origin: "https://app.coax.test",
+        host: HOST,
+        secFetchSite: "none",
+      }),
+    ).toBe(false);
+    expect(
+      isSameOriginRequest({
+        origin: "http://app.coax.test:3000",
+        host: HOST,
+        secFetchSite: null,
+      }),
+    ).toBe(false);
   });
 
   it("rejects cross-origin, null, malformed, and cross-site requests", () => {
@@ -213,20 +289,53 @@ describe("same-origin request guard and IP helpers", () => {
         secFetchSite: null,
       }),
     ).toBe(false);
+    expect(
+      isSameOriginRequest({
+        origin: "https://clinic-a.coax.test",
+        host: "clinic-b.coax.test",
+        secFetchSite: "same-site",
+      }),
+    ).toBe(false);
   });
 
-  it("assertSameOrigin throws FORBIDDEN for cross-origin mutation requests", () => {
+  it("assertSameOrigin throws FORBIDDEN for cross-origin or headerless mutations", () => {
     const cross = new NextRequest("https://app.coax.test/api/test", {
       method: "POST",
       headers: { origin: "https://evil.example" },
     });
+    expect(() => assertSameOrigin(cross)).toThrow(AppError);
     expect(() => assertSameOrigin(cross)).toThrow(/Cross-origin/);
+    try {
+      assertSameOrigin(cross);
+    } catch (err) {
+      expect(err).toMatchObject({ code: "FORBIDDEN", status: 403 });
+    }
+
+    const differentHost = new NextRequest("https://clinic-b.coax.test/api/test", {
+      method: "POST",
+      headers: {
+        origin: "https://clinic-a.coax.test",
+        "sec-fetch-site": "same-site",
+      },
+    });
+    expect(() => assertSameOrigin(differentHost)).toThrow(/Cross-origin/);
+
+    const headerless = new NextRequest("https://app.coax.test/api/test", {
+      method: "POST",
+    });
+    expect(() => assertSameOrigin(headerless)).toThrow(/Cross-origin/);
 
     const same = new NextRequest("https://app.coax.test/api/test", {
       method: "POST",
-      headers: { origin: "https://app.coax.test" },
+      headers: { origin: "https://app.coax.test", "sec-fetch-site": "same-origin" },
     });
     expect(() => assertSameOrigin(same)).not.toThrow();
+
+    const sameWithoutFetchSite = new NextRequest("https://app.coax.test/api/test", {
+      method: "POST",
+      headers: { origin: "https://app.coax.test" },
+    });
+    expect(() => assertSameOrigin(sameWithoutFetchSite)).not.toThrow();
   });
 
   it("normalizes client IPs and hashes them for audit metadata", () => {
@@ -251,6 +360,66 @@ describe("same-origin request guard and IP helpers", () => {
     expect(hashed).not.toContain("203.0.113.5");
     expect(hashIpForAudit("203.0.113.5")).toBe(hashed);
   });
+
+  it("resolves client IPs fail-closed in production and fallback outside production", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    // Pure helper, explicit modes.
+    expect(() =>
+      resolveClientIp({}, false, { failClosed: true }),
+    ).toThrowError(AppError);
+    try {
+      resolveClientIp({}, false, { failClosed: true });
+    } catch (err) {
+      expect(err).toMatchObject({
+        code: "INTERNAL_ERROR",
+        message: "Unable to determine client address.",
+      });
+    }
+    expect(resolveClientIp({}, false, { failClosed: false })).toBe("unknown");
+    expect(
+      resolveClientIp(
+        { cfConnectingIp: "203.0.113.9" },
+        false,
+        { failClosed: true },
+      ),
+    ).toBe("203.0.113.9");
+    expect(() =>
+      resolveClientIp({ cfConnectingIp: "!!!" }, false, { failClosed: true }),
+    ).toThrowError(AppError);
+
+    // Production getClientIp behavior.
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("TRUST_PROXY_HEADERS", "");
+    const none = new NextRequest("https://app.coax.test");
+    expect(() => getClientIp(none)).toThrowError(AppError);
+    try {
+      getClientIp(none);
+    } catch (err) {
+      expect(err).toMatchObject({ code: "INTERNAL_ERROR" });
+    }
+
+    const viaCf = new NextRequest("https://app.coax.test", {
+      headers: { "cf-connecting-ip": "203.0.113.5" },
+    });
+    expect(getClientIp(viaCf)).toBe("203.0.113.5");
+
+    const viaForwarded = new NextRequest("https://app.coax.test", {
+      headers: { "x-forwarded-for": "1.2.3.4, 198.51.100.7" },
+    });
+    expect(() => getClientIp(viaForwarded)).toThrowError(AppError);
+
+    vi.stubEnv("TRUST_PROXY_HEADERS", "true");
+    expect(getClientIp(viaForwarded)).toBe("198.51.100.7");
+
+    // Non-production preserves the unknown fallback.
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv("TRUST_PROXY_HEADERS", "");
+    const noneInTest = new NextRequest("https://app.coax.test");
+    expect(getClientIp(noneInTest)).toBe("unknown");
+  });
 });
 
 describe("verification layer routes enforce auth and validation", () => {
@@ -270,6 +439,7 @@ describe("verification layer routes enforce auth and validation", () => {
     const legalRes = await legalPost(
       new NextRequest("http://localhost:3000/api/legal/accept", {
         method: "POST",
+        headers: { origin: "http://localhost:3000" },
         body: JSON.stringify({ docTypes: ["terms"], context: "account" }),
       }),
     );
@@ -278,6 +448,7 @@ describe("verification layer routes enforce auth and validation", () => {
     const stepUpRes = await stepUpPost(
       new NextRequest("http://localhost:3000/api/auth/step-up", {
         method: "POST",
+        headers: { origin: "http://localhost:3000" },
         body: JSON.stringify({ password: "not-a-real-password" }),
       }),
     );
@@ -286,6 +457,7 @@ describe("verification layer routes enforce auth and validation", () => {
     const resendRes = await resendPost(
       new NextRequest("http://localhost:3000/api/auth/resend-verification", {
         method: "POST",
+        headers: { origin: "http://localhost:3000" },
       }),
     );
     expect(resendRes.status).toBe(401);
@@ -296,6 +468,7 @@ describe("verification layer routes enforce auth and validation", () => {
     const mfaPostRes = await mfaPost(
       new NextRequest("http://localhost:3000/api/auth/mfa", {
         method: "POST",
+        headers: { origin: "http://localhost:3000" },
         body: JSON.stringify({ action: "enroll" }),
       }),
     );
@@ -306,6 +479,7 @@ describe("verification layer routes enforce auth and validation", () => {
         `http://localhost:3000/api/clinics/${VALID_UUID}/verification`,
         {
           method: "POST",
+          headers: { origin: "http://localhost:3000" },
           body: JSON.stringify({
             legalBusinessName: "BrightSmile Dental LLC",
             registrationNumber: "REG-2026-1",
@@ -319,7 +493,11 @@ describe("verification layer routes enforce auth and validation", () => {
     const reviewRes = await reviewVerificationPost(
       new NextRequest(
         `http://localhost:3000/api/platform-admin/clinics/${VALID_UUID}/verification`,
-        { method: "POST", body: JSON.stringify({ action: "approve" }) },
+        {
+          method: "POST",
+          headers: { origin: "http://localhost:3000" },
+          body: JSON.stringify({ action: "approve" }),
+        },
       ),
       { params: Promise.resolve({ clinicId: VALID_UUID }) },
     );

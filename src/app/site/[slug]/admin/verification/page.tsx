@@ -15,6 +15,7 @@ interface VerificationState {
   verification_submitted_at: string | null;
   verification_reviewed_at: string | null;
   verification_notes: string | null;
+  verification_applicant_notes: string | null;
 }
 
 export default function ClinicVerificationPage() {
@@ -50,7 +51,7 @@ export default function ClinicVerificationPage() {
       setState(data);
       setLegalName(data.legal_business_name ?? "");
       setRegistrationNumber(data.registration_number ?? "");
-      setNotes(data.verification_notes ?? "");
+      setNotes(data.verification_applicant_notes ?? "");
     } catch {
       setError("Network error while loading verification status.");
     } finally {

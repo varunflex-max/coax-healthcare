@@ -61,15 +61,15 @@ function MetricCard({
   delayClass?: string;
 }) {
   const iconTone = {
-    primary: "bg-coax-primary-tint text-coax-primary border border-coax-border",
-    info: "bg-coax-surface-muted text-coax-text border border-coax-border",
-    success: "bg-coax-surface-muted text-coax-text border border-coax-border",
-    warning: "bg-coax-primary-tint text-coax-primary border border-coax-border",
+    primary: "bg-coax-primary-tint text-coax-primary border border-coax-primary/15",
+    info: "bg-coax-info-bg text-coax-info border border-coax-info-border",
+    success: "bg-coax-success-bg text-coax-success border border-coax-success-border",
+    warning: "bg-coax-warning-bg text-coax-warning border border-coax-warning-border",
   }[tone];
 
   return (
     <div
-      className={`coax-layer-card coax-card-interactive rounded-2xl border border-coax-border bg-coax-surface p-5 ${delayClass}`}
+      className={`coax-layer-card coax-card-interactive rounded-xl border border-coax-border bg-coax-surface p-5 ${delayClass}`}
     >
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-coax-subtle">
@@ -77,12 +77,12 @@ function MetricCard({
         </p>
         <span
           aria-hidden="true"
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconTone}`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconTone}`}
         >
           {icon}
         </span>
       </div>
-      <p className="font-display mt-3 text-4xl font-semibold tracking-[-0.03em] text-coax-text">
+      <p className="mt-3 text-3xl font-bold tracking-[-0.025em] text-coax-text tabular-nums">
         <AnimatedNumber value={value} />
       </p>
       <p className="mt-1 text-xs text-coax-muted">{hint}</p>
@@ -225,7 +225,7 @@ export default function ClinicDashboardPage() {
       {pending.length > 0 && (
         <section
           aria-labelledby="pending-heading"
-          className="animate-coax-fade-up coax-stagger-1 rounded-2xl border border-coax-warning-border bg-coax-warning-bg p-5 shadow-2xs"
+          className="coax-stagger-1 rounded-2xl border border-coax-warning-border bg-coax-warning-bg p-5 shadow-2xs"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendBookingLifecycleEmail } from "@/modules/notifications/service";
@@ -14,6 +15,41 @@ import {
 import { AppError } from "@/server/errors/app-error";
 import { recordClinicAuditEvent } from "@/server/logging/audit";
 import { checkRateLimit } from "@/server/rate-limit/limiter";
+
+/**
+ * Strips every non-digit character from a phone number so that formatting
+ * differences ("+1 (555) 010-2030" vs "+15550102030") compare equal.
+ * Comparison is on the full digit string, so a missing country code is a
+ * different number, not a formatting difference.
+ */
+export function normalizePhoneDigits(phone: string | null | undefined): string {
+  return (phone ?? "").replace(/\D+/g, "");
+}
+
+/**
+ * Two phone numbers count as the same patient for public booking only when
+ * both normalize to the same non-empty digit string. An email match alone
+ * must never be enough to link an existing patient record.
+ */
+export function phonesMatchForPublicBooking(
+  inputPhone: string | null | undefined,
+  storedPhone: string | null | undefined,
+): boolean {
+  const inputDigits = normalizePhoneDigits(inputPhone);
+  return inputDigits.length > 0 && inputDigits === normalizePhoneDigits(storedPhone);
+}
+
+/**
+ * Rate-limit key for the per-email booking abuse guard. The submitted email
+ * is hashed (sha256) so the key never contains the raw address.
+ */
+export function publicBookingEmailRateLimitKey(
+  clinicId: string,
+  email: string,
+): string {
+  const emailHash = createHash("sha256").update(email.toLowerCase()).digest("hex");
+  return `booking:email:${clinicId}:${emailHash}`;
+}
 
 export const createPublicBookingSchema = z.object({
   treatmentId: z.string().uuid(),
@@ -49,8 +85,14 @@ export async function createPublicClinicBooking(
   rateLimitKey = "public-booking",
 ) {
   await checkRateLimit(`booking:${clinicId}:${rateLimitKey}`, 15, 60_000);
-  await checkRateLimit(`booking:clinic:${clinicId}`, 60, 60_000);
   const parsed = createPublicBookingSchema.parse(input);
+  // Per-email abuse guard (email bombing / email-only record linking).
+  await checkRateLimit(
+    publicBookingEmailRateLimitKey(clinicId, parsed.email),
+    5,
+    900_000,
+  );
+  await checkRateLimit(`booking:clinic:${clinicId}`, 60, 60_000);
   const admin = createSupabaseAdminClient();
 
   const { data: clinic, error: clinicErr } = await admin
@@ -160,19 +202,45 @@ export async function createPublicClinicBooking(
   // Find or create the clinic-scoped patient record only after the booking
   // request has passed validation, so rejected bookings never leave orphans.
   const normalizedEmail = parsed.email.toLowerCase();
-  const findExistingPatient = async () => {
-    const { data } = await admin
+
+  // The lookup selects id + phone so an email match can be verified against
+  // the submitted phone; an email alone must never link a record.
+  const findExistingPatient = async (): Promise<
+    { id: string; phone?: string | null } | null
+  > => {
+    const { data, error } = await admin
       .from("patients")
-      .select("id")
+      .select("id, phone")
       .eq("clinic_id", clinicId)
       .eq("email", normalizedEmail)
       .is("deleted_at", null)
       .maybeSingle();
-    return data?.id as string | undefined;
+    if (error) {
+      throw new AppError("INTERNAL_ERROR", "Unable to verify patient record.");
+    }
+    return (data as { id: string; phone?: string | null } | null) ?? null;
   };
 
-  let patientId = await findExistingPatient();
-  if (!patientId) {
+  // An existing record for the same email is only usable when the submitted
+  // phone matches its stored digits. Otherwise the submission must not be
+  // able to attach appointments to someone else's record.
+  const assertExistingPatientPhoneMatch = (
+    patient: { id: string; phone?: string | null },
+  ) => {
+    if (!phonesMatchForPublicBooking(parsed.phone, patient.phone)) {
+      throw new AppError(
+        "CONFLICT",
+        "A patient record with this email already exists. Please sign in to the patient portal or contact the clinic to book.",
+      );
+    }
+  };
+
+  let existingPatient = await findExistingPatient();
+  let patientId: string | undefined;
+  if (existingPatient) {
+    assertExistingPatientPhoneMatch(existingPatient);
+    patientId = existingPatient.id;
+  } else {
     const { data: createdPatient, error: patErr } = await admin
       .from("patients")
       .insert({
@@ -185,8 +253,14 @@ export async function createPublicClinicBooking(
       .single();
 
     if (patErr?.code === "23505") {
-      // Concurrent booking created the same patient row first.
-      patientId = await findExistingPatient();
+      // Concurrent booking created the same patient row first; re-fetch
+      // and verify the phone match before linking.
+      existingPatient = await findExistingPatient();
+      if (!existingPatient) {
+        throw new AppError("INTERNAL_ERROR", "Unable to create patient record.");
+      }
+      assertExistingPatientPhoneMatch(existingPatient);
+      patientId = existingPatient.id;
     } else if (patErr || !createdPatient) {
       throw new AppError("INTERNAL_ERROR", "Unable to create patient record.");
     } else {
@@ -224,7 +298,7 @@ export async function createPublicClinicBooking(
     throw new AppError("INTERNAL_ERROR", "Unable to create appointment.");
   }
 
-  await recordClinicAuditEvent(admin, {
+  await recordClinicAuditEvent({
     clinicId,
     actorUserId: null,
     action: isInstant ? "appointment.instant_booked" : "appointment.requested",
@@ -364,10 +438,11 @@ export async function updateClinicAppointmentStatus(
     })
     .eq("id", appointmentId)
     .eq("clinic_id", clinicId)
+    .eq("status", currentStatus)
     .select(
       "*, clinics(name, timezone), patients(full_name, email), treatments(name)",
     )
-    .single();
+    .maybeSingle();
 
   if (error) {
     if (error.code === "23P01") {
@@ -376,10 +451,16 @@ export async function updateClinicAppointmentStatus(
         "Selected dentist already has an overlapping appointment at that time.",
       );
     }
-    throw new AppError("NOT_FOUND", "Appointment not found.");
+    throw new AppError("INTERNAL_ERROR", "Unable to update appointment.");
+  }
+  if (!data) {
+    throw new AppError(
+      "CONFLICT",
+      "This appointment was updated by someone else. Refresh and try again.",
+    );
   }
 
-  await recordClinicAuditEvent(supabase, {
+  await recordClinicAuditEvent({
     clinicId,
     actorUserId: ctx.user.id,
     action: `appointment.${parsed.status}`,

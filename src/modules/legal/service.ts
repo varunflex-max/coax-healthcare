@@ -40,6 +40,39 @@ export type LegalAcceptanceRow = {
 };
 
 /**
+ * Verifies that a caller-supplied clinic reference on a legal acceptance
+ * actually belongs to the signed-in user. Must be called with the user-scoped
+ * client so RLS applies in addition to the explicit predicate. Fails closed
+ * when the lookup errors or no ACTIVE membership exists.
+ */
+export async function assertLegalAcceptanceClinicMembership(
+  supabase: SupabaseClient,
+  params: { userId: string; clinicId: string },
+): Promise<void> {
+  const { data, error } = await supabase
+    .from("clinic_memberships")
+    .select("id")
+    .eq("clinic_id", params.clinicId)
+    .eq("user_id", params.userId)
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (error) {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Unable to verify clinic membership for legal acceptance.",
+    );
+  }
+
+  if (!data) {
+    throw new AppError(
+      "FORBIDDEN",
+      "You do not belong to the requested clinic.",
+    );
+  }
+}
+
+/**
  * Appends acceptance records for the current versions of the requested legal
  * documents. Must be called with a service-role client: the
  * legal_acceptances table has no INSERT policy for API roles.

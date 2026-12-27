@@ -63,7 +63,7 @@ export async function generateStaffRegistrationCode(
     throw new AppError("INTERNAL_ERROR", "Unable to create registration code.");
   }
 
-  await recordClinicAuditEvent(supabase, {
+  await recordClinicAuditEvent({
     clinicId,
     actorUserId: ctx.user.id,
     action: "staff_code.generated",
@@ -267,7 +267,7 @@ export async function redeemStaffRegistrationCode(
     throw err;
   }
 
-  await recordClinicAuditEvent(admin, {
+  await recordClinicAuditEvent({
     clinicId: claimedCode.clinic_id,
     actorUserId: user.id,
     action: "staff.joined",
@@ -301,7 +301,7 @@ export async function revokeStaffRegistrationCode(
     throw new AppError("INTERNAL_ERROR", "Unable to revoke registration code.");
   }
 
-  await recordClinicAuditEvent(supabase, {
+  await recordClinicAuditEvent({
     clinicId,
     actorUserId: ctx.user.id,
     action: "staff_code.revoked",

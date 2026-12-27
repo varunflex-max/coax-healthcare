@@ -109,7 +109,7 @@ export function StepUpDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="step-up-title"
-      className="animate-coax-fade-in fixed inset-0 z-[60] flex items-center justify-center bg-coax-overlay p-4 backdrop-blur-sm"
+      className="coax-scrim-blur animate-coax-fade-in fixed inset-0 z-[60] flex items-center justify-center p-4"
       onClick={(event) => {
         if (event.target === event.currentTarget && !busy) onCancel();
       }}

@@ -28,9 +28,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   // Mobile keeps a 44px minimum touch target; pointer devices can be tighter.
-  sm: "h-11 sm:h-8.5 px-3.5 text-xs",
-  md: "h-11 sm:h-10 px-4 text-sm",
-  lg: "h-12 sm:h-11 px-6 text-sm",
+  sm: "h-11 sm:h-8 px-3 text-xs",
+  md: "h-11 sm:h-9 px-3.5 text-sm",
+  lg: "h-11 sm:h-10 px-5 text-sm",
 };
 
 export function Button({
@@ -48,9 +48,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled || loading}
-      className={`coax-arrow-nudge inline-flex cursor-pointer items-center justify-center gap-2 font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.975] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary/70 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${
-        pill ? "rounded-full" : "rounded-xl"
-      } ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`coax-arrow-nudge inline-flex cursor-pointer items-center justify-center gap-2 font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-150 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary/70 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${pill ? "rounded-full" : "rounded-lg"} ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...props}
     >
       {loading && (

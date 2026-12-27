@@ -27,8 +27,10 @@ export async function GET(request: NextRequest) {
 
     const { data: invite, error } = await admin
       .from("staff_registration_codes")
-      .select("id, bound_role, expires_at, clinics!inner(id, name, slug)")
+      .select("id, bound_role, expires_at, clinics!inner(id, name, slug, status, deleted_at)")
       .eq("code_hash", codeHash)
+      .eq("clinics.status", "active")
+      .is("clinics.deleted_at", null)
       .is("used_at", null)
       .is("revoked_at", null)
       .maybeSingle();

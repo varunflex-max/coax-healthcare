@@ -43,14 +43,32 @@ export function SubscriptionOptions({
     subscription?.clinic_limit ?? 1,
   );
 
+  // Sync controls when subscription finishes loading asynchronously.
+  const subPlanType = subscription?.plan_type;
+  const subClinicLimit = subscription?.clinic_limit;
+  React.useEffect(() => {
+    if (subPlanType === "monthly" || subPlanType === "six_month") {
+      setPaidPlanType(subPlanType);
+    }
+    if (typeof subClinicLimit === "number" && subClinicLimit >= 1) {
+      setClinicLimit(subClinicLimit);
+    }
+  }, [subPlanType, subClinicLimit]);
+
   const selectedPriceUsd = getPlanPriceUsd(paidPlanType, clinicLimit);
+  const periodEndMs = subscription?.current_period_end
+    ? Date.parse(subscription.current_period_end)
+    : null;
   const isPaidActive =
-    subscription?.plan_type === "monthly" ||
-    subscription?.plan_type === "six_month";
+    subscription?.status === "active" &&
+    (subscription.plan_type === "monthly" ||
+      subscription.plan_type === "six_month") &&
+    (periodEndMs === null || Number.isNaN(periodEndMs) || periodEndMs > Date.now());
   const canUpgradeSize =
     Boolean(isPaidActive) &&
     Boolean(onUpgradeClinicSize) &&
     subscription !== null &&
+    paidPlanType === subscription.plan_type &&
     clinicLimit > subscription.clinic_limit;
 
   return (

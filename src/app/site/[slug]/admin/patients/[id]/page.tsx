@@ -114,10 +114,17 @@ export default function PatientDetailPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      const patRes = await fetch(
-        `/api/clinics/${clinic.id}/patients/${params.id}`,
-        { cache: "no-store" },
-      );
+      const [patRes, visRes] = await Promise.all([
+        fetch(`/api/clinics/${clinic.id}/patients/${params.id}`, {
+          cache: "no-store",
+        }),
+        canReadClinical
+          ? fetch(
+              `/api/clinics/${clinic.id}/clinical-visits?patientId=${params.id}`,
+              { cache: "no-store" },
+            )
+          : Promise.resolve(null),
+      ]);
       const patJson = await patRes.json();
       if (!patJson.ok) {
         setLoadError(patJson.error?.message ?? "Patient not found.");
@@ -126,16 +133,16 @@ export default function PatientDetailPage() {
       setPatient(patJson.data.patient);
       setAppointments(patJson.data.appointments ?? []);
 
-      if (canReadClinical) {
-        const visRes = await fetch(
-          `/api/clinics/${clinic.id}/clinical-visits?patientId=${params.id}`,
-          { cache: "no-store" },
-        );
+      if (visRes) {
         const visJson = await visRes.json();
-        if (visJson.ok) {
-          // The API returns { data: visits, pagination }.
-          setVisits(visJson.data?.data ?? []);
+        if (!visRes.ok || !visJson.ok) {
+          setLoadError(
+            visJson.error?.message ?? "Unable to load clinical visits.",
+          );
+          return;
         }
+        // The API returns { data: visits, pagination }.
+        setVisits(visJson.data?.data ?? []);
       }
     } catch {
       setLoadError("Unable to load patient record.");

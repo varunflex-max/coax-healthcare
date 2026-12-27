@@ -68,7 +68,7 @@ export default async function LegalDocumentPage({
           })}
         </nav>
 
-        <div className="animate-coax-fade-up">
+        <div className="animate-coax-fade-up public">
           <p className="text-xs font-semibold uppercase tracking-wider text-coax-primary">
             Legal · Version {document.version} · Effective {document.effectiveDate}
           </p>

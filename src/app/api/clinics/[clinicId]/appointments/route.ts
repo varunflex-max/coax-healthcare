@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { buildPaginatedResponse, parsePaginationParams } from "@/lib/pagination";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
@@ -32,7 +33,20 @@ export async function GET(
     const supabase = await createSupabaseServerClient();
 
     const { limit, offset } = parsePaginationParams(request.nextUrl.searchParams);
-    const status = request.nextUrl.searchParams.get("status") ?? undefined;
+    const rawStatus = request.nextUrl.searchParams.get("status") ?? undefined;
+    const status = rawStatus
+      ? z
+          .enum([
+            "requested",
+            "confirmed",
+            "checked_in",
+            "completed",
+            "cancelled",
+            "no_show",
+            "rescheduled",
+          ])
+          .parse(rawStatus)
+      : undefined;
     const search = request.nextUrl.searchParams.get("q") ?? undefined;
 
     let appointmentsQuery = supabase
@@ -87,12 +101,18 @@ export async function GET(
         }
 
         if (clauses.length === 0) {
-          const { data: dentists } = await supabase
+          const { data: dentists, error: dentistsErr } = await supabase
             .from("clinic_memberships")
             .select("id, profiles!inner(full_name)")
             .eq("clinic_id", clinicId)
             .eq("status", "active")
             .contains("roles", ["dentist"]);
+          if (dentistsErr) {
+            throw new AppError(
+              "INTERNAL_ERROR",
+              "Unable to load clinic dentists.",
+            );
+          }
           return NextResponse.json({
             ok: true,
             data: {
@@ -110,7 +130,10 @@ export async function GET(
       }
     }
 
-    const [{ data: appointments, error, count }, { data: dentists }] = await Promise.all([
+    const [
+      { data: appointments, error, count },
+      { data: dentists, error: dentistsErr },
+    ] = await Promise.all([
       appointmentsQuery,
       supabase
         .from("clinic_memberships")
@@ -122,6 +145,10 @@ export async function GET(
 
     if (error) {
       throw new AppError("INTERNAL_ERROR", "Unable to load clinic appointments.");
+    }
+
+    if (dentistsErr) {
+      throw new AppError("INTERNAL_ERROR", "Unable to load clinic dentists.");
     }
 
     const total = count ?? 0;

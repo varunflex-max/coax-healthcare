@@ -29,7 +29,70 @@ describe("Stage 8 database migrations & RLS security", () => {
       "0011_audit_security_improvements.sql",
       "0012_clinical_visit_draft_id.sql",
       "0013_payments_and_cancellation.sql",
+      "0014_audit_log_and_retention_hardening.sql",
+      "0015_audit_security_and_billing_hardening.sql",
+      "0016_atomic_billing_fulfillment.sql",
+      "0017_restore_locked_clinic_owner_access.sql",
     ]);
+  });
+
+  it("restores owner-only access to locked/suspended clinics in 0017 without weakening RLS", () => {
+    const sql = readMigration("0017_restore_locked_clinic_owner_access.sql");
+
+    // Defines the same helper signature and security properties as 0015.
+    expect(sql).toContain(
+      "CREATE OR REPLACE FUNCTION public.auth_has_clinic_role(",
+    );
+    expect(sql).toContain("target_clinic_id UUID,");
+    expect(sql).toContain("allowed_roles public.clinic_role[]");
+    expect(sql).toContain("RETURNS BOOLEAN");
+    expect(sql).toContain("STABLE");
+    expect(sql).toContain("SECURITY DEFINER");
+    expect(sql).toContain("SET search_path = public, pg_temp");
+
+    // Owner exception supersedes 0015's active-only status check, but only for
+    // the clinic's own owner (auth.uid()), never for staff.
+    expect(sql).toContain("c.deleted_at IS NULL");
+    expect(sql).toContain(
+      "AND (c.status = 'active' OR c.owner_user_id = auth.uid())",
+    );
+
+    // Active membership + role overlap remain mandatory (no cross-tenant or
+    // role bypass).
+    expect(sql).toContain("cm.user_id = auth.uid()");
+    expect(sql).toContain("cm.status = 'active'");
+    expect(sql).toContain("cm.roles && allowed_roles");
+
+    // Explicit grants mirrored from 0010.
+    expect(sql).toContain(
+      "REVOKE ALL ON FUNCTION public.auth_has_clinic_role(UUID, public.clinic_role[]) FROM PUBLIC;",
+    );
+    expect(sql).toContain(
+      "GRANT EXECUTE ON FUNCTION public.auth_has_clinic_role(UUID, public.clinic_role[])\n  TO anon, authenticated, service_role;",
+    );
+
+    // Guard against accidentally broadening the exception to all non-deleted
+    // clinic statuses without the owner check.
+    expect(sql).not.toMatch(/AND\s+c\.status\s*=\s*'active'\s*\n\s*AND\s+c\.deleted_at/);
+  });
+
+  it("revokes direct audit-log inserts and preserves payment markers in 0014", () => {
+    const sql = readMigration("0014_audit_log_and_retention_hardening.sql");
+
+    expect(sql).toContain(
+      "DROP POLICY IF EXISTS activity_logs_staff_insert ON public.clinic_activity_logs;",
+    );
+    expect(sql).toContain(
+      "REVOKE INSERT, UPDATE, DELETE ON public.clinic_activity_logs FROM anon, authenticated;",
+    );
+    expect(sql).toContain("AND id NOT LIKE 'payment:%'");
+    expect(sql).toContain("SET search_path = public, pg_temp");
+    expect(sql).toContain(
+      "REVOKE ALL ON FUNCTION public.cleanup_webhook_events() FROM PUBLIC, anon, authenticated;",
+    );
+    expect(sql).toContain(
+      "GRANT EXECUTE ON FUNCTION public.cleanup_webhook_events() TO service_role;",
+    );
   });
 
   it("hardens profile privilege escalation, clinic column reads, and account deletion in 0011", () => {

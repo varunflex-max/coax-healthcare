@@ -91,18 +91,25 @@ export async function submitClinicVerification(
       verification_applicant_notes: parsed.notes ?? null,
     })
     .eq("id", clinicId)
+    .in("verification_status", ["unverified", "rejected"])
     .is("deleted_at", null)
     .select(VERIFICATION_COLUMNS)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
+  if (error) {
     throw new AppError(
       "INTERNAL_ERROR",
       "Unable to submit clinic verification.",
     );
   }
+  if (!data) {
+    throw new AppError(
+      "CONFLICT",
+      "Clinic verification status changed. Refresh and try again.",
+    );
+  }
 
-  await recordClinicAuditEvent(admin, {
+  await recordClinicAuditEvent({
     clinicId,
     actorUserId: ctx.user.id,
     action: "clinic.verification_submitted",

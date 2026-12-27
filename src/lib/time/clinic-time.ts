@@ -15,7 +15,9 @@ export function clinicLocalToUtc(
   timeZone?: string | null,
 ): Date {
   const [y, m, d] = dateYmd.split("-").map(Number);
-  const naiveUtc = Date.UTC(
+  // Normalized pseudo-UTC instant for the requested clinic wall clock. Handles
+  // day-boundary rollovers such as 24:00 -> next day 00:00.
+  const targetMs = Date.UTC(
     y ?? 1970,
     (m ?? 1) - 1,
     d ?? 1,
@@ -26,7 +28,7 @@ export function clinicLocalToUtc(
   );
 
   if (!timeZone) {
-    return new Date(naiveUtc);
+    return new Date(targetMs);
   }
 
   try {
@@ -40,21 +42,113 @@ export function clinicLocalToUtc(
       second: "2-digit",
       hour12: false,
     });
-    const parts = formatter.formatToParts(new Date(naiveUtc));
+
+    const localPartsAt = (instantMs: number) => {
+      const parts = formatter.formatToParts(new Date(instantMs));
+      const get = (type: string) =>
+        Number(parts.find((p) => p.type === type)?.value ?? 0);
+      const hour = get("hour") === 24 ? 0 : get("hour");
+      return {
+        year: get("year"),
+        month: get("month"),
+        day: get("day"),
+        hour,
+        minute: get("minute"),
+        second: get("second"),
+      };
+    };
+
+    const offsetAt = (instantMs: number) => {
+      const p = localPartsAt(instantMs);
+      const renderedAsUtc = Date.UTC(
+        p.year,
+        p.month - 1,
+        p.day,
+        p.hour,
+        p.minute,
+        p.second,
+      );
+      return renderedAsUtc - instantMs;
+    };
+
+    // Requested wall-clock components (pseudo-UTC fields of targetMs).
+    const targetDate = new Date(targetMs);
+    const targetParts = {
+      year: targetDate.getUTCFullYear(),
+      month: targetDate.getUTCMonth() + 1,
+      day: targetDate.getUTCDate(),
+      hour: targetDate.getUTCHours(),
+      minute: targetDate.getUTCMinutes(),
+    };
+    // Probe offsets a day either side so both the pre- and post-transition
+    // offsets are considered for instants near a DST change.
+    const probeOffsets = [
+      offsetAt(targetMs - 86_400_000),
+      offsetAt(targetMs + 86_400_000),
+    ];
+    const uniqueOffsets = Array.from(new Set(probeOffsets));
+
+    const validCandidates: number[] = [];
+    for (const offset of uniqueOffsets) {
+      const candidateMs = targetMs - offset;
+      const p = localPartsAt(candidateMs);
+      if (
+        p.year === targetParts.year &&
+        p.month === targetParts.month &&
+        p.day === targetParts.day &&
+        p.hour === targetParts.hour &&
+        p.minute === targetParts.minute
+      ) {
+        validCandidates.push(candidateMs);
+      }
+    }
+
+    if (validCandidates.length > 0) {
+      // Deterministic choice for ambiguous fall-back times: earliest instant.
+      return new Date(Math.min(...validCandidates));
+    }
+
+    // Nonexistent spring-forward gap time: apply the pre-transition offset so
+    // the wall time shifts forward by the DST gap (e.g. 02:30 -> 03:30).
+    return new Date(targetMs - (probeOffsets[0] ?? 0));
+  } catch {
+    return new Date(targetMs);
+  }
+}
+
+/**
+ * Returns the clinic's wall-clock minutes-of-day for a UTC instant, using the
+ * clinic timezone. Falls back to UTC when the timezone is unknown/unsupported.
+ */
+export function clinicLocalMinutesOfDay(
+  iso: string,
+  timeZone?: string | null,
+): number {
+  const date = new Date(iso);
+  const format = (tz: string) => {
+    const formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+    const parts = formatter.formatToParts(date);
     const get = (type: string) =>
       Number(parts.find((p) => p.type === type)?.value ?? 0);
-    const renderedAsUtc = Date.UTC(
-      get("year"),
-      get("month") - 1,
-      get("day"),
-      get("hour") === 24 ? 0 : get("hour"),
-      get("minute"),
-      get("second"),
-    );
-    const offsetMs = renderedAsUtc - naiveUtc;
-    return new Date(naiveUtc - offsetMs);
+    const hour = get("hour") === 24 ? 0 : get("hour");
+    return hour * 60 + get("minute");
+  };
+  if (!timeZone) {
+    return date.getUTCHours() * 60 + date.getUTCMinutes();
+  }
+  try {
+    return format(timeZone);
   } catch {
-    return new Date(naiveUtc);
+    try {
+      return format("UTC");
+    } catch {
+      return date.getUTCHours() * 60 + date.getUTCMinutes();
+    }
   }
 }
 

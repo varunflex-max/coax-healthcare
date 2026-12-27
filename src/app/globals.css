@@ -2,104 +2,115 @@
 
 :root {
   /*
-   * COAX V1 — Deep Forest Teal (#173D38) + Muted Sage + Warm Ivory
-   * Experimental Editorial Typography: Bricolage Grotesque + Instrument Serif + Manrope
+   * COAX V1 — Warm Stone / Cream + Deep Forest Pine (#123530)
+   * Matched to https://coax-healthcare1.coax-v1.workers.dev/
+   * Fonts: Manrope (body/h2/h3) + DM Sans (hero h1) + Bricolage Grotesque (nav/display)
    */
 
-  /* Signature Dark Brand — Deep Forest Teal */
-  --coax-primary: #173d38;
-  --coax-primary-hover: #214a43;
-  --coax-primary-deep: #102b27;
-  --coax-primary-soft-surface: #214a43;
-  --coax-primary-tint: #eef2f0;
-  --coax-primary-soft: #dce5e1;
+  /* Signature Brand — Deep Forest Pine */
+  --coax-primary: #123530;
+  --coax-primary-hover: #1a4740;
+  --coax-primary-deep: #0b221e;
+  --coax-primary-tint: #eef3f1;
+  --coax-primary-soft: #d7e3df;
 
-  /* Muted Sage accent (active nav, subtle highlights) */
-  --coax-sage: #9cb4ab;
-  --coax-sage-soft: rgba(156, 180, 171, 0.2);
-  --coax-sage-border: rgba(156, 180, 171, 0.34);
+  /* Sage accent (highlights, active nav, dark-panel glows) */
+  --coax-sage: #b3c9c1;
+  --coax-sage-soft: rgba(179, 201, 193, 0.22);
+  --coax-sage-border: rgba(179, 201, 193, 0.36);
 
-  /* Secondary deep neutral */
-  --coax-secondary: #2b3835;
-  --coax-secondary-hover: #1d2725;
-  --coax-secondary-tint: #eff1ef;
+  /* Secondary authority — Deep Forest / Sky info kept for semantic states */
+  --coax-secondary: #183e38;
+  --coax-secondary-hover: #123530;
+  --coax-secondary-tint: #edf2f0;
 
-  /* Deep Warm Linen Workspace — 2 shades darker so crisp white cards & glass pop */
-  --coax-bg: #e1ddd4;
-  --coax-bg-subtle: #d6d1c6;
+  /* Warm Stone & Cream Workspace */
+  --coax-bg: #d7d1c5;
+  --coax-bg-subtle: #c8c1b2;
   --coax-surface: #ffffff;
-  --coax-surface-muted: #edeae2;
+  --coax-surface-muted: #e3ded2;
 
-  /* Selective Glassmorphism surfaces */
-  --coax-glass-nav: rgba(250, 248, 243, 0.82);
-  --coax-glass-sidebar: rgba(23, 61, 56, 0.94);
-  --coax-glass-modal: rgba(255, 255, 255, 0.9);
+  /* Selective Glassmorphism Surfaces */
+  --glass-bg-card: rgba(250, 248, 243, 0.88);
+  --glass-bg-card-strong: rgba(252, 251, 248, 0.94);
+  --coax-glass-nav: rgba(255, 255, 255, 0.42);
+  --coax-glass-sidebar: rgba(14, 41, 37, 0.96);
+  --coax-glass-modal: rgba(252, 251, 248, 0.94);
 
-  /* Hairline borders */
-  --coax-border: #d2ccc0;
-  --coax-border-strong: #bcb5a6;
-  --coax-border-input: #c6bfb2;
+  /* Hairline & Specular Borders */
+  --coax-border: #7a7263;
+  --coax-border-strong: #4e483e;
+  --coax-border-input: #9e9687;
 
-  /* Typography colors — crisp contrast (WCAG 2.2 AA+) */
-  --coax-text: #141c1a;
-  --coax-text-muted: #46504d;
-  --coax-text-subtle: #606b67;
-  --coax-on-dark: #f4f3ee;
-  --coax-on-dark-muted: rgba(244, 243, 238, 0.72);
-  --coax-disabled: #eceae4;
+  /* High-contrast Typography */
+  --coax-text: #0e1614;
+  --coax-text-muted: #18221f;
+  --coax-text-subtle: #24302c;
+  --coax-on-dark: #f8f7f3;
+  --coax-on-dark-muted: rgba(248, 247, 243, 0.78);
+  --coax-surface-deep: #1a4740;
+  --coax-surface-hover: rgba(255, 255, 255, 0.08);
+  --coax-disabled: #e3ded2;
 
-  /* Muted semantic statuses (clinical safety preserved) */
-  --coax-success: #16503a;
-  --coax-success-bg: #eff5f1;
-  --coax-success-border: #c5d9ce;
-  --coax-warning: #7c4a0d;
-  --coax-warning-bg: #f9f4ea;
-  --coax-warning-border: #e2d3b1;
-  --coax-danger: #7f1535;
-  --coax-danger-hover: #65102a;
-  --coax-danger-bg: #f9eef1;
-  --coax-danger-border: #e1c3cc;
-  --coax-info: #263a45;
-  --coax-info-bg: #eef2f4;
-  --coax-info-border: #c9d3d9;
+  /* Semantic statuses (clinical safety preserved) */
+  --coax-success: #047857;
+  --coax-success-bg: #ECFDF5;
+  --coax-success-border: #A7F3D0;
+  --coax-warning: #B45309;
+  --coax-warning-bg: #FFFBEB;
+  --coax-warning-border: #FDE68A;
+  --coax-danger: #BE123C;
+  --coax-danger-hover: #9F1239;
+  --coax-danger-bg: #FFF1F2;
+  --coax-danger-border: #FECDD3;
+  --coax-info: #0369A1;
+  --coax-info-bg: #F0F9FF;
+  --coax-info-border: #BAE6FD;
 
-  --coax-overlay: rgba(16, 43, 39, 0.44);
-  --coax-scrim: rgba(16, 43, 39, 0.36);
+  --coax-overlay: rgba(12, 34, 30, 0.48);
+  --coax-scrim: rgba(12, 34, 30, 0.38);
 
-  /* Soft architectural shadows */
+  /* Specular rim + Deep Forest shadows */
   --coax-shadow-card:
-    0 1px 2px rgba(20, 28, 26, 0.04),
-    0 6px 18px -12px rgba(20, 28, 26, 0.08);
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 1px 2px rgba(12, 34, 30, 0.06),
+    0 10px 24px -14px rgba(12, 34, 30, 0.14);
   --coax-shadow-card-hover:
-    0 14px 32px -14px rgba(20, 28, 26, 0.12),
-    0 3px 8px -3px rgba(20, 28, 26, 0.05);
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 18px 38px -16px rgba(12, 34, 30, 0.2),
+    0 34px 68px -28px rgba(12, 34, 30, 0.16);
   --coax-shadow-float:
-    0 24px 52px -18px rgba(16, 43, 39, 0.2),
-    0 6px 16px -6px rgba(16, 43, 39, 0.08);
+    0 24px 52px -18px rgba(12, 34, 30, 0.28),
+    0 6px 16px -6px rgba(12, 34, 30, 0.12);
   --coax-shadow-popover:
-    0 10px 26px -8px rgba(20, 28, 26, 0.14),
-    0 2px 6px -2px rgba(20, 28, 26, 0.06);
+    0 10px 26px -8px rgba(12, 34, 30, 0.18),
+    0 2px 6px -2px rgba(12, 34, 30, 0.08);
   --coax-shadow-modal:
-    0 1px 0 0 rgba(255, 255, 255, 0.75) inset,
-    0 28px 64px -18px rgba(16, 43, 39, 0.26),
-    0 8px 22px -8px rgba(16, 43, 39, 0.1);
+    inset 0 1px 0 rgba(255, 255, 255, 0.82),
+    0 28px 64px -18px rgba(12, 34, 30, 0.3),
+    0 8px 22px -8px rgba(12, 34, 30, 0.12);
   --coax-shadow-pill:
-    0 1px 0 0 rgba(255, 255, 255, 0.85) inset,
-    0 8px 26px -10px rgba(20, 28, 26, 0.11),
-    0 1px 3px rgba(20, 28, 26, 0.04);
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -1px 0 rgba(12, 34, 30, 0.06),
+    0 10px 28px -12px rgba(12, 34, 30, 0.18),
+    0 2px 6px rgba(12, 34, 30, 0.06);
 
   /* Tenant-customizable brand token */
-  --clinic-primary: #173d38;
+  --clinic-primary: #123530;
 
-  /* Fluid, unhurried motion tokens */
-  --motion-instant: 180ms;
-  --motion-fast: 260ms;
-  --motion-base: 380ms;
-  --motion-panel: 520ms;
-  --motion-reveal: 820ms;
-  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --motion-ease-expo: cubic-bezier(0.19, 1, 0.22, 1);
-  --motion-ease-smooth: cubic-bezier(0.25, 0.8, 0.25, 1);
+  /* Balanced motion tokens */
+  --motion-instant: 120ms;
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-panel: 280ms;
+  --motion-reveal: 380ms;
+  --motion-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Homepage cinematic opening — plays once per session */
+  --homepage-entrance-duration: 750ms;
+  --homepage-entrance-stagger: 80ms;
 }
 
 @theme inline {
@@ -122,6 +133,9 @@
   --color-coax-text: var(--coax-text);
   --color-coax-muted: var(--coax-text-muted);
   --color-coax-subtle: var(--coax-text-subtle);
+  --color-coax-on-dark: var(--coax-on-dark);
+  --color-coax-surface-deep: var(--coax-surface-deep);
+  --color-coax-surface-hover: var(--coax-surface-hover);
   --color-coax-disabled: var(--coax-disabled);
   --color-coax-success: var(--coax-success);
   --color-coax-success-bg: var(--coax-success-bg);
@@ -139,9 +153,10 @@
   --color-coax-overlay: var(--coax-overlay);
   --color-coax-scrim: var(--coax-scrim);
 
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-hero-display: var(--font-hero-display), var(--font-sans), ui-sans-serif, sans-serif;
   --font-display: var(--font-display), var(--font-sans), ui-sans-serif, sans-serif;
-  --font-serif: var(--font-serif), Georgia, serif;
+  --font-serif: ui-serif, Georgia, Cambria, serif;
 }
 
 html {
@@ -160,41 +175,63 @@ body {
   color: var(--coax-primary-deep);
 }
 
-/* Expressive editorial typography helpers */
+/* Typography helpers matched to live site */
+.font-hero-display {
+  font-family: var(--font-hero-display), var(--font-sans), ui-sans-serif, sans-serif;
+}
+
 .font-display {
   font-family: var(--font-display), var(--font-sans), ui-sans-serif, sans-serif;
 }
 
 .font-editorial {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-hero-display), var(--font-sans), ui-sans-serif, sans-serif;
+  font-style: normal;
+  font-weight: 700;
 }
 
 .coax-outline-word {
   color: transparent;
-  -webkit-text-stroke: 1.2px rgba(23, 61, 56, 0.22);
+  -webkit-text-stroke: 1.2px rgba(18, 53, 48, 0.22);
 }
 
-/* Warm ivory hero surface with delicate architectural hairline grid */
+/* Warm stone & sage ambient canvas */
+.coax-ambient-canvas {
+  background-color: #e4dfd4;
+  background-image: linear-gradient(165deg, #ebe6dc 0%, #e2ddd1 48%, #d8dfd9 100%);
+}
+
+/* Hero backdrop with architectural dental lobby photo & warm cream veil */
 .coax-hero-backdrop {
-  background-color: var(--coax-bg);
+  background-color: #e4dfd4;
   background-image:
-    radial-gradient(58rem 30rem at 85% -4%, rgba(23, 61, 56, 0.065), transparent 64%),
-    linear-gradient(to right, rgba(20, 28, 26, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(20, 28, 26, 0.04) 1px, transparent 1px);
-  background-size: auto, 64px 64px, 64px 64px;
-  background-position: center top;
+    radial-gradient(52rem 28rem at 50% 24%, rgba(255, 252, 245, 0.56) 0%, rgba(255, 252, 245, 0.14) 68%, transparent 100%),
+    linear-gradient(180deg, rgba(244, 240, 232, 0.84) 0%, rgba(244, 240, 232, 0.72) 28%, rgba(238, 233, 223, 0.56) 58%, rgba(224, 227, 220, 0.88) 88%, rgba(224, 227, 220, 0.98) 100%),
+    url("/hero/coax-lobby-desktop.jpg");
+  background-size: auto, auto, cover;
+  background-position: center top, center top, 50% 44%;
+  background-repeat: no-repeat;
 }
 
-/* Soft warm stone band */
+/* Section surface bands */
 .coax-atmosphere-panel {
-  background-color: var(--coax-bg-subtle);
+  background-color: rgba(218, 222, 214, 0.48);
 }
 
-/* Signature Deep Forest Teal dark accent panel (#173D38) */
+.coax-cream-band {
+  background-color: rgba(242, 237, 227, 0.52);
+}
+
+.coax-pricing-backdrop {
+  background-color: rgba(212, 218, 211, 0.5);
+  background-image: radial-gradient(48rem 26rem at 82% 10%, rgba(255, 252, 245, 0.42), transparent 65%);
+}
+
+/* Deep Forest Pine panel (#123530) with sage radial glow */
 .coax-obsidian-panel {
-  background-color: var(--coax-primary);
+  background-color: #123530;
   background-image:
-    radial-gradient(46rem 24rem at 88% 0%, rgba(156, 180, 171, 0.16), transparent 60%),
+    radial-gradient(52rem 28rem at 86% 0%, rgba(179, 201, 193, 0.26), transparent 60%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, transparent 50%);
   color: var(--coax-on-dark);
 }
@@ -208,39 +245,165 @@ body {
   background-position: right center;
 }
 
+/* Glassmorphism helper classes matching live site */
+.coax-header-glass {
+  background-color: rgba(255, 255, 255, 0.42);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.24) 60%, rgba(255, 255, 255, 0.16) 100%);
+  border-color: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: var(--coax-shadow-pill);
+}
+
+.coax-glass-control {
+  background-color: rgba(255, 255, 255, 0.82);
+  border-color: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px) saturate(1.12);
+  -webkit-backdrop-filter: blur(10px) saturate(1.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 4px 14px -6px rgba(12, 34, 30, 0.12);
+}
+
+.coax-glass-card {
+  background-color: var(--glass-bg-card);
+  border-color: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(12px) saturate(1.16);
+  -webkit-backdrop-filter: blur(12px) saturate(1.16);
+  box-shadow: var(--coax-shadow-card);
+}
+
+.coax-glass-card-dark {
+  background-color: rgba(24, 62, 56, 0.88);
+  background-image: radial-gradient(28rem 16rem at 86% 0%, rgba(198, 218, 210, 0.22), transparent 62%);
+  border-color: rgba(215, 232, 226, 0.28);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 18px 38px -16px rgba(12, 34, 30, 0.28);
+}
+
+.coax-glass-pricing {
+  background-color: rgba(252, 250, 245, 0.78);
+  border-color: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(22px) saturate(1.42);
+  -webkit-backdrop-filter: blur(22px) saturate(1.42);
+  box-shadow: var(--coax-shadow-card);
+}
+
+.coax-glass-pricing-featured {
+  background-color: rgba(240, 246, 243, 0.86);
+  border-color: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(24px) saturate(1.48);
+  -webkit-backdrop-filter: blur(24px) saturate(1.48);
+  box-shadow: var(--coax-shadow-card-hover);
+}
+
+.coax-pop-depth {
+  box-shadow:
+    0 18px 38px -16px rgba(12, 34, 30, 0.2),
+    0 34px 68px -28px rgba(12, 34, 30, 0.16);
+}
+
 /* Selective Glassmorphism:
  * 1. Floating Nav & Top Bars — noticeable frosted glass
  * 2. Sidebar Rail — translucent Deep Forest Teal (93% opacity + blur)
  * 3. Cards & Data Panels — primarily solid white for crisp clinical legibility
  * 4. Modals & Overlays — stronger layered glassmorphism
  */
-.coax-glass {
+/* CRISP-CONTENT GLASS CONTRACT:
+ * Backdrop blur and glass reflections live ONLY on a ::before layer behind
+ * the content. The element itself and its children never carry a filter or
+ * backdrop-filter, so text, icons and images stay sharp at rest and on hover.
+ * `:where()` keeps zero specificity so Tailwind positioning utilities win.
+ */
+:where(.coax-glass,
+  .coax-glass-sidebar,
+  .coax-glass-panel,
+  .coax-glass-modal,
+  .coax-glass-float,
+  .coax-scrim-blur) {
+  position: relative;
+  isolation: isolate;
+}
+
+.coax-glass,
+.coax-glass-sidebar,
+.coax-glass-panel,
+.coax-glass-modal,
+.coax-glass-float,
+.coax-scrim-blur {
+  background-color: transparent;
+}
+
+.coax-glass::before,
+.coax-glass-sidebar::before,
+.coax-glass-panel::before,
+.coax-glass-modal::before,
+.coax-glass-float::before,
+.coax-scrim-blur::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.coax-glass::before {
   background-color: var(--coax-glass-nav);
-  backdrop-filter: blur(20px) saturate(1.18);
-  -webkit-backdrop-filter: blur(20px) saturate(1.18);
+  background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.08));
+  backdrop-filter: blur(18px) saturate(1.65) brightness(1.03);
+  -webkit-backdrop-filter: blur(18px) saturate(1.65) brightness(1.03);
 }
 
 .coax-glass-sidebar {
-  background-color: var(--coax-glass-sidebar);
-  backdrop-filter: blur(18px) saturate(1.15);
-  -webkit-backdrop-filter: blur(18px) saturate(1.15);
-  border-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(179, 201, 193, 0.34);
   box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.09) inset,
-    0 18px 40px -18px rgba(16, 43, 39, 0.45);
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 18px 40px -18px rgba(12, 34, 30, 0.45);
+}
+
+.coax-glass-sidebar::before {
+  background-color: var(--coax-glass-sidebar);
+  backdrop-filter: blur(18px) saturate(1.18);
+  -webkit-backdrop-filter: blur(18px) saturate(1.18);
 }
 
 .coax-glass-panel {
-  background-color: var(--coax-surface);
+  background-color: var(--glass-bg-card-strong);
+  background-image: linear-gradient(90deg, rgba(20, 28, 26, 0.028) 1px, transparent 0);
+  background-size: auto, 96px 100%;
+  border-color: rgba(255, 255, 255, 0.78);
   box-shadow: var(--coax-shadow-card);
 }
 
+.coax-glass-panel::before {
+  backdrop-filter: blur(18px) saturate(1.18);
+  -webkit-backdrop-filter: blur(18px) saturate(1.18);
+}
+
 .coax-glass-modal {
-  background-color: var(--coax-glass-modal);
-  backdrop-filter: blur(26px) saturate(1.22);
-  -webkit-backdrop-filter: blur(26px) saturate(1.22);
-  border-color: rgba(255, 255, 255, 0.72);
+  border-color: rgba(255, 255, 255, 0.75);
   box-shadow: var(--coax-shadow-modal);
+}
+
+.coax-glass-modal::before {
+  background-color: var(--coax-glass-modal);
+  backdrop-filter: blur(22px) saturate(1.25);
+  -webkit-backdrop-filter: blur(22px) saturate(1.25);
+}
+
+.coax-glass-float::before {
+  background-color: var(--glass-bg-card-strong);
+}
+
+.coax-scrim-blur::before {
+  background-color: var(--coax-overlay);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .coax-pill-nav {
@@ -263,14 +426,15 @@ body {
     transform var(--motion-panel) var(--motion-ease-expo);
 }
 
+/* Whole-pixel lift keeps text and icons razor sharp on hover (no subpixel blur). */
 .coax-card-interactive:hover {
   border-color: var(--coax-border-strong);
   box-shadow: var(--coax-shadow-card-hover);
-  transform: translateY(-2.5px);
+  transform: translate3d(0, -3px, 0);
 }
 
 .coax-card-interactive:active {
-  transform: translateY(-1px) scale(0.996);
+  transform: translate3d(0, -1px, 0);
   transition-duration: var(--motion-instant);
 }
 
@@ -342,22 +506,22 @@ body {
 @keyframes coaxPanelIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.992);
+    transform: translate3d(0, 14px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: none;
   }
 }
 
 @keyframes coaxFloatCardIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0) scale(0.986);
+    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: none;
   }
 }
 
@@ -372,61 +536,88 @@ body {
   }
 }
 
-/* Layer 0 — Deep Forest Teal ambient motion-blur glow (strictly background only) */
+/* ==========================================================================
+   HOMEPAGE CINEMATIC OPENING — CoMinVi hybrid / ICOMINAT-restrained
+   ==========================================================================
+   Plays once per session on / . Controlled via hasSeenOpening localStorage.
+   Respects prefers-reduced-motion.
+   ========================================================================== */
+
+/* Homepage entrance — GPU-composited reveal honoring reduced motion */
+@keyframes coaxHomepageExpand {
+  from { opacity: 0; transform: scale(0.96) translateY(16px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.coax-homepage-enter {
+  animation: coaxHomepageExpand var(--homepage-entrance-duration) var(--motion-ease-expo) both;
+}
+
+/* Reduced motion: disable entrance animation completely */
+@media (prefers-reduced-motion: reduce) {
+  .coax-homepage-enter,
+  .coax-homepage-enter * {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+
 .coax-ambient-orb {
   background: radial-gradient(
     circle at center,
-    rgba(23, 61, 56, 0.22) 0%,
-    rgba(33, 74, 67, 0.1) 42%,
+    rgba(15, 118, 110, 0.14) 0%,
+    rgba(15, 118, 110, 0.05) 42%,
     transparent 72%
   );
   filter: blur(44px);
   animation:
-    coaxAmbientSweep 900ms var(--motion-ease-expo) both,
-    coaxAmbientDrift 16s ease-in-out 900ms infinite;
+    coaxAmbientSweep 750ms var(--motion-ease-expo) both,
+    coaxAmbientDrift 16s ease-in-out 750ms infinite;
   will-change: transform, opacity;
 }
 
 .coax-ambient-orb-sage {
   background: radial-gradient(
     circle at center,
-    rgba(156, 180, 171, 0.28) 0%,
-    rgba(23, 61, 56, 0.08) 46%,
+    rgba(3, 105, 161, 0.1) 0%,
+    rgba(15, 118, 110, 0.04) 46%,
     transparent 74%
   );
   filter: blur(48px);
   animation:
-    coaxAmbientSweep 1100ms var(--motion-ease-expo) 120ms both,
-    coaxAmbientDrift 19s ease-in-out 1200ms infinite reverse;
+    coaxAmbientSweep 850ms var(--motion-ease-expo) 80ms both,
+    coaxAmbientDrift 19s ease-in-out 850ms infinite reverse;
   will-change: transform, opacity;
 }
 
 /* Layer 1 — Chrome (header / topbar / sidebar anchor) */
 .coax-layer-chrome {
-  animation: coaxChromeIn 520ms var(--motion-ease-expo) both;
+  animation: coaxChromeIn var(--motion-base) var(--motion-ease-expo) both;
 }
 
 /* Layer 2 — Primary structural panel */
 .coax-layer-panel {
-  animation: coaxPanelIn 640ms var(--motion-ease-expo) both;
+  animation: coaxPanelIn var(--motion-panel) var(--motion-ease-expo) both;
 }
 
 /* Layer 3 — Floating cards, metrics, and foreground elements */
 .coax-layer-card {
-  animation: coaxFloatCardIn 620ms var(--motion-ease-expo) both;
+  animation: coaxFloatCardIn var(--motion-panel) var(--motion-ease-expo) both;
 }
 
 /* Sequential row entrance inside queues/timelines */
 .coax-layer-row {
-  animation: coaxRowIn 520ms var(--motion-ease-expo) both;
+  animation: coaxRowIn var(--motion-base) var(--motion-ease-expo) both;
 }
 
-.coax-delay-1 { animation-delay: 80ms; }
-.coax-delay-2 { animation-delay: 160ms; }
-.coax-delay-3 { animation-delay: 240ms; }
-.coax-delay-4 { animation-delay: 320ms; }
-.coax-delay-5 { animation-delay: 400ms; }
-.coax-delay-6 { animation-delay: 480ms; }
+.coax-delay-1 { animation-delay: 40ms; }
+.coax-delay-2 { animation-delay: 80ms; }
+.coax-delay-3 { animation-delay: 120ms; }
+.coax-delay-4 { animation-delay: 160ms; }
+.coax-delay-5 { animation-delay: 200ms; }
+.coax-delay-6 { animation-delay: 240ms; }
 
 /* Fluid, unhurried entrance keyframes — GPU-only (transform + opacity) */
 @keyframes coaxFadeUp {
@@ -545,7 +736,7 @@ body {
   animation-delay: 320ms;
 }
 
-/* Scroll-triggered reveal */
+/* Scroll-triggered reveal — adaptive durations by context */
 .coax-reveal {
   opacity: 0;
   transform: translateY(18px);
@@ -557,8 +748,19 @@ body {
 
 .coax-reveal[data-visible="true"] {
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
   will-change: auto;
+}
+
+/* Adaptive fade-up — duration varies by context */
+.animate-coax-fade-up {
+  animation: coaxFadeUp var(--motion-reveal) var(--motion-ease-expo) both;
+}
+.animate-coax-fade-up.public {
+  animation-duration: 550ms;
+}
+.animate-coax-fade-up.dashboard {
+  animation-duration: 300ms;
 }
 
 /* Smooth arrow glide inside interactive pill CTAs */
@@ -632,5 +834,37 @@ textarea {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   CROSS-DEVICE RESPONSIVE ANIMATION OVERRIDES
+   ========================================================================== */
+
+@media (max-width: 640px) {
+  /* Homepage opening shortens on mobile */
+  .coax-homepage-enter {
+    animation-duration: 500ms !important;
+  }
+  
+  /* Stagger reduces to 2 levels max */
+  .coax-reveal {
+    transition-duration: 300ms !important;
+  }
+  
+  /* Button scaling smaller on touch */
+  .coax-arrow-nudge button {
+    transition-duration: 150ms !important;
+  }
+}
+
+@media (max-width: 1024px) and (min-width: 641px) {
+  /* Tablet: moderate durations */
+  .coax-homepage-enter {
+    animation-duration: 600ms !important;
+  }
+  
+  .coax-reveal {
+    transition-duration: 400ms !important;
   }
 }

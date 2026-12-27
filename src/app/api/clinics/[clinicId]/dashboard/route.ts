@@ -3,7 +3,7 @@ import { hasClinicPermission } from "@/lib/auth/roles";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/common";
 import { requireClinicPermission } from "@/server/authorization/rbac";
-import { toErrorResponse } from "@/server/errors/app-error";
+import { AppError, toErrorResponse } from "@/server/errors/app-error";
 
 export async function GET(
   _request: NextRequest,
@@ -18,12 +18,12 @@ export async function GET(
     const canReadClinical = hasClinicPermission(ctx.roles, "clinical_notes:read");
 
     const [
-      { count: appointmentCount },
-      { count: pendingRequestsCount },
-      { count: patientCount },
-      visitsResult,
-      { data: upcomingAppointments },
-      { data: activityFeed },
+      { count: appointmentCount, error: appointmentCountErr },
+      { count: pendingRequestsCount, error: pendingRequestsCountErr },
+      { count: patientCount, error: patientCountErr },
+      { count: clinicalVisitCount, error: clinicalVisitCountErr },
+      { data: upcomingAppointments, error: upcomingAppointmentsErr },
+      { data: activityFeed, error: activityFeedErr },
     ] = await Promise.all([
       supabase
         .from("appointments")
@@ -44,7 +44,7 @@ export async function GET(
             .from("clinical_visits")
             .select("id", { count: "exact", head: true })
             .eq("clinic_id", clinicId)
-        : Promise.resolve({ count: 0 }),
+        : Promise.resolve({ count: 0, error: null }),
       supabase
         .from("appointments")
         .select(
@@ -63,6 +63,20 @@ export async function GET(
         .limit(15),
     ]);
 
+    if (
+      appointmentCountErr ||
+      pendingRequestsCountErr ||
+      patientCountErr ||
+      clinicalVisitCountErr ||
+      upcomingAppointmentsErr ||
+      activityFeedErr
+    ) {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Unable to load clinic dashboard.",
+      );
+    }
+
     return NextResponse.json({
       ok: true,
       data: {
@@ -70,7 +84,7 @@ export async function GET(
         appointmentCount: appointmentCount ?? 0,
         pendingRequestsCount: pendingRequestsCount ?? 0,
         patientCount: patientCount ?? 0,
-        clinicalVisitCount: canReadClinical ? (visitsResult.count ?? 0) : null,
+        clinicalVisitCount: canReadClinical ? (clinicalVisitCount ?? 0) : null,
         upcomingAppointments: upcomingAppointments ?? [],
         activityFeed: activityFeed ?? [],
       },

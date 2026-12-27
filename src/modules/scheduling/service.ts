@@ -1,7 +1,12 @@
 import { z } from "zod";
+import { fetchSubscriptionLockReason } from "@/server/authorization/rbac";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { unwrapRelation } from "@/lib/supabase/relations";
-import { clinicLocalToUtc, formatClinicDateYmd } from "@/lib/time/clinic-time";
+import {
+  clinicLocalMinutesOfDay,
+  clinicLocalToUtc,
+  formatClinicDateYmd,
+} from "@/lib/time/clinic-time";
 import {
   computeAvailableSlots,
   windowContains,
@@ -75,15 +80,18 @@ export function getDayOfWeekInTimeZone(dateStr: string, timeZone: string): numbe
   }
 }
 
-function utcIsoToLocalMinutes(
+export function utcIsoToLocalMinutes(
   iso: string,
   dayStartUtc: Date,
   dayEndUtc: Date,
+  timeZone: string,
 ): number {
   const ts = new Date(iso).getTime();
   if (ts <= dayStartUtc.getTime()) return 0;
   if (ts >= dayEndUtc.getTime()) return 24 * 60;
-  return Math.round((ts - dayStartUtc.getTime()) / 60_000);
+  // Clinic wall-clock minutes-of-day (not elapsed UTC minutes), so DST
+  // transition days (23h/25h) do not shift blocked or candidate windows.
+  return clinicLocalMinutesOfDay(new Date(ts).toISOString(), timeZone);
 }
 
 /**
@@ -105,7 +113,7 @@ export async function getClinicAvailableSlots(
 
   const { data: clinic, error: clinicErr } = await admin
     .from("clinics")
-    .select("id, timezone, status")
+    .select("id, timezone, status, subscription_id")
     .eq("id", clinicId)
     .is("deleted_at", null)
     .maybeSingle();
@@ -115,6 +123,14 @@ export async function getClinicAvailableSlots(
   }
   if (clinic.status !== "active") {
     throw new AppError("LOCKED", "Clinic is currently unavailable for booking.");
+  }
+  if (clinic.subscription_id) {
+    const lockReason = await fetchSubscriptionLockReason(
+      clinic.subscription_id as string,
+    );
+    if (lockReason) {
+      throw new AppError("LOCKED", "Clinic is currently unavailable for booking.");
+    }
   }
 
   const timeZone = (clinic.timezone as string) || "UTC";
@@ -146,10 +162,10 @@ export async function getClinicAvailableSlots(
   }
 
   const [
-    { data: dentists },
-    { data: schedules },
-    { data: approvedLeave },
-    { data: appointments },
+    { data: dentists, error: dentistsErr },
+    { data: schedules, error: schedulesErr },
+    { data: approvedLeave, error: leaveErr },
+    { data: appointments, error: appointmentsErr },
   ] = await Promise.all([
     dentistQuery,
     admin
@@ -174,6 +190,10 @@ export async function getClinicAvailableSlots(
       .gt("ends_at", dayStartUtc.toISOString()),
   ]);
 
+  if (dentistsErr || schedulesErr || leaveErr || appointmentsErr) {
+    throw new AppError("INTERNAL_ERROR", "Unable to load clinic availability.");
+  }
+
   const allSlots: ComputedClinicSlot[] = [];
 
   for (const dentist of dentists ?? []) {
@@ -192,8 +212,8 @@ export async function getClinicAvailableSlots(
     for (const leave of approvedLeave ?? []) {
       if (leave.dentist_membership_id === dentist.id) {
         blockedWindows.push({
-          startMinutes: utcIsoToLocalMinutes(leave.starts_at, dayStartUtc, dayEndUtc),
-          endMinutes: utcIsoToLocalMinutes(leave.ends_at, dayStartUtc, dayEndUtc),
+          startMinutes: utcIsoToLocalMinutes(leave.starts_at, dayStartUtc, dayEndUtc, timeZone),
+          endMinutes: utcIsoToLocalMinutes(leave.ends_at, dayStartUtc, dayEndUtc, timeZone),
         });
       }
     }
@@ -201,8 +221,8 @@ export async function getClinicAvailableSlots(
     for (const appt of appointments ?? []) {
       if (appt.dentist_membership_id === dentist.id) {
         blockedWindows.push({
-          startMinutes: utcIsoToLocalMinutes(appt.starts_at, dayStartUtc, dayEndUtc),
-          endMinutes: utcIsoToLocalMinutes(appt.ends_at, dayStartUtc, dayEndUtc),
+          startMinutes: utcIsoToLocalMinutes(appt.starts_at, dayStartUtc, dayEndUtc, timeZone),
+          endMinutes: utcIsoToLocalMinutes(appt.ends_at, dayStartUtc, dayEndUtc, timeZone),
         });
       }
     }
@@ -321,11 +341,13 @@ export async function assertDentistAvailableForWindow(
       startsAt.toISOString(),
       dayStartUtc,
       dayEndUtc,
+      timeZone,
     ),
     endMinutes: utcIsoToLocalMinutes(
       endsAt.toISOString(),
       dayStartUtc,
       dayEndUtc,
+      timeZone,
     ),
   };
   if (candidate.endMinutes >= 24 * 60 && endsAt.getTime() > dayEndUtc.getTime()) {

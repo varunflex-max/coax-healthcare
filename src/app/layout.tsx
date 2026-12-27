@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import {
   Bricolage_Grotesque,
-  Instrument_Serif,
+  DM_Sans,
   Manrope,
 } from "next/font/google";
 import { WebVitalsReporter } from "@/components/shell/WebVitalsReporter";
@@ -15,6 +15,13 @@ const manrope = Manrope({
   weight: ["400", "500", "600", "700"],
 });
 
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-hero-display",
+  weight: ["500", "600", "700"],
+});
+
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
   display: "swap",
@@ -22,13 +29,10 @@ const bricolage = Bricolage_Grotesque({
   weight: ["500", "600", "700"],
 });
 
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-serif",
-  weight: ["400"],
-  style: ["normal", "italic"],
-});
+// CSP nonces are issued per request by src/middleware.ts. Next.js can only
+// attach a per-request nonce to inline framework scripts during dynamic
+// rendering, so nonce-protected pages must not be prerendered at build time.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "COAX V1 — Dental Clinic Management SaaS",
@@ -44,10 +48,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${manrope.variable} ${bricolage.variable} ${instrumentSerif.variable}`}
+      className={`${manrope.variable} ${dmSans.variable} ${bricolage.variable}`}
     >
       <body
-        className={`${manrope.className} min-h-screen bg-coax-bg text-coax-text antialiased`}
+        className={`${manrope.className} coax-ambient-canvas min-h-screen bg-coax-bg text-coax-text antialiased`}
       >
         <WebVitalsReporter />
         {children}

@@ -55,7 +55,10 @@ function checkInMemoryRateLimit(
 
 /**
  * Persistent PostgreSQL rate limiter backed by `public.rate_limits` (BUG-009B).
- * Falls back to in-memory sliding window when Supabase service role is unavailable (e.g. unit tests).
+ * Fails closed when the durable limiter is configured but unavailable, so an
+ * RPC outage cannot silently downgrade limits to per-isolate memory. The
+ * in-memory limiter is used only when Supabase env vars are absent (unit tests
+ * and local non-Supabase development).
  */
 export async function checkRateLimit(
   key: string,
@@ -79,9 +82,13 @@ export async function checkRateLimit(
 
     if (rpcErr) {
       logRateLimitFallback("rpc_error", rpcErr.code);
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Request protection is temporarily unavailable. Please try again.",
+      );
     }
 
-    if (!rpcErr && Array.isArray(rpcData) && rpcData[0]) {
+    if (Array.isArray(rpcData) && rpcData[0]) {
       const row = rpcData[0] as { allowed: boolean; remaining: number };
       if (!row.allowed) {
         throw new AppError(
@@ -92,12 +99,13 @@ export async function checkRateLimit(
       return { allowed: true, remaining: row.remaining };
     }
 
-    // RPC unavailable or malformed response: fall back to the in-memory
-    // limiter. The previous select-then-update fallback against
-    // rate_limits was NOT atomic — concurrent requests could all read the
-    // same count and slip past the limit — so it was removed. The atomic
-    // check_rate_limit RPC (migration 0006) is the only durable path.
-    return checkInMemoryRateLimit(key, maxRequests, windowMs);
+    // Malformed RPC response: fail closed rather than falling back to the
+    // non-durable per-isolate bucket while the database is misbehaving.
+    logRateLimitFallback("malformed_response");
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Request protection is temporarily unavailable. Please try again.",
+    );
   } catch (err) {
     if (err instanceof AppError) {
       throw err;
@@ -106,7 +114,10 @@ export async function checkRateLimit(
       "unexpected_error",
       err instanceof Error ? err.name : "unknown",
     );
-    return checkInMemoryRateLimit(key, maxRequests, windowMs);
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Request protection is temporarily unavailable. Please try again.",
+    );
   }
 }
 

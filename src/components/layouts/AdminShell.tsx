@@ -181,7 +181,7 @@ export function AdminShell({
     <ClinicAdminContext.Provider value={{ clinic, activeRoles, userEmail }}>
       <div className="min-h-screen bg-coax-bg">
         <header className="coax-layer-chrome coax-glass sticky top-0 z-30 border-b border-coax-border/80">
-          <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
+          <div className="flex h-14 items-center gap-3 px-4 sm:px-5">
             <button
               type="button"
               aria-label="Open navigation menu"
@@ -297,27 +297,27 @@ export function AdminShell({
             />
           )}
 
-          {/* Translucent Deep Forest Teal sidebar rail (#173D38 @ 93% + blur) */}
+          {/* Translucent Deep Forest Pine sidebar rail matching live site */}
           <aside
             id="admin-sidebar"
             className={`${
               mobileOpen
                 ? "animate-coax-slide-in-left fixed inset-y-0 left-0 z-40 block w-68 shadow-2xl"
                 : "hidden"
-            } coax-glass-sidebar shrink-0 border-r px-3.5 py-5 text-[#f4f3ee] lg:sticky lg:top-[5.25rem] lg:block lg:h-fit lg:max-h-[calc(100vh-6.5rem)] lg:w-64 lg:overflow-y-auto lg:rounded-3xl lg:border`}
+            } coax-glass-sidebar shrink-0 border-r px-3 py-4 text-coax-on-dark lg:sticky lg:top-[4.75rem] lg:block lg:h-fit lg:max-h-[calc(100vh-6rem)] lg:w-60 lg:overflow-y-auto lg:rounded-xl lg:border`}
           >
             <div className="mb-5 flex items-center justify-between px-2 lg:hidden">
               <div className="min-w-0">
-                <p className="font-display truncate text-sm font-semibold text-[#f4f3ee]">
+                <p className="font-display truncate text-sm font-semibold text-coax-on-dark">
                   {clinic.name}
                 </p>
-                <p className="truncate text-xs text-[#f4f3ee]/65">{userEmail}</p>
+                <p className="truncate text-xs text-coax-on-dark/70">{userEmail}</p>
               </div>
               <button
                 type="button"
                 aria-label="Close navigation menu"
                 onClick={() => setMobileOpen(false)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#f4f3ee]/75 hover:bg-white/10 hover:text-white"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-coax-on-dark/75 hover:bg-white/10 hover:text-white"
               >
                 <svg
                   aria-hidden="true"
@@ -334,13 +334,13 @@ export function AdminShell({
               </button>
             </div>
 
-            <nav aria-label="Clinic admin navigation" className="space-y-6">
+            <nav aria-label="Clinic admin navigation" className="space-y-5">
               {groupedNav.map((section) => (
                 <div key={section.group}>
-                  <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9cb4ab]/80">
+                  <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-coax-sage">
                     {section.group}
                   </p>
-                  <ul className="space-y-1">
+                  <ul className="space-y-0.5">
                     {section.items.map((item) => {
                       const href = `${basePath}${item.hrefSuffix}`;
                       const isActive =
@@ -353,15 +353,15 @@ export function AdminShell({
                             href={href}
                             onClick={() => setMobileOpen(false)}
                             aria-current={isActive ? "page" : undefined}
-                            className={`group relative flex items-center gap-2.5 rounded-full px-3.5 py-2.5 text-sm font-medium transition-[color,background-color,box-shadow,transform] duration-300 sm:py-2 ${
+                            className={`group relative flex min-h-10 items-center gap-2.5 rounded-full px-3 py-2 text-[13px] font-medium transition-[color,background-color,box-shadow] duration-150 ${
                               isActive
-                                ? "coax-nav-indicator border border-[#9cb4ab]/35 bg-[#214a43] text-[#f4f3ee] shadow-xs"
-                                : "text-[#f4f3ee]/72 hover:bg-white/8 hover:text-[#f4f3ee]"
+                                ? "coax-nav-indicator border border-coax-sage/35 bg-coax-surface-deep text-coax-on-dark shadow-xs"
+                                : "text-coax-on-dark/80 hover:bg-coax-surface-hover hover:text-coax-on-dark"
                             }`}
                           >
                             <span
                               aria-hidden="true"
-                              className={isActive ? "text-[#9cb4ab]" : "opacity-80"}
+                              className={isActive ? "text-coax-sage" : "opacity-80"}
                             >
                               <NavIcon label={item.label} />
                             </span>
@@ -379,7 +379,7 @@ export function AdminShell({
               <Link
                 href={`/site/${clinic.slug}/book`}
                 onClick={() => setMobileOpen(false)}
-                className="coax-arrow-nudge flex items-center justify-between rounded-2xl border border-[#9cb4ab]/25 bg-[#214a43]/90 px-3.5 py-2.5 text-xs font-semibold text-[#f4f3ee] transition-colors duration-300 hover:bg-[#2a5c53]"
+                className="coax-arrow-nudge flex min-h-10 items-center justify-between rounded-xl border border-coax-sage/25 bg-coax-surface-deep/90 px-3.5 py-2 text-xs font-semibold text-coax-on-dark transition-colors duration-150 hover:bg-coax-surface-hover"
               >
                 <span>Public booking link</span>
                 <svg

@@ -24,6 +24,7 @@ const eslintConfig = [
       ".codex/**",
       ".github/**",
       "test-results/**",
+      "skills/**",
     ],
   },
 ];

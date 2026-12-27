@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import {
+  createSupabaseAdminClient,
+  createSupabaseServerClient,
+} from "@/lib/supabase/server";
 import { LEGAL_DOC_TYPES, getLegalDocument } from "@/modules/legal/documents";
 import {
+  assertLegalAcceptanceClinicMembership,
   hashLegalDocument,
   legalAcceptanceInputSchema,
   recordLegalAcceptances,
@@ -49,6 +53,17 @@ export async function POST(request: NextRequest) {
     // explicitly scoped to onboarding/account actions.
     if (parsed.clinicId && parsed.context === "cookie_banner") {
       throw new AppError("VALIDATION_ERROR", "Invalid acceptance context.");
+    }
+
+    // Never let a caller attach an acceptance record to a clinic they do not
+    // actively belong to. The service-role write below bypasses RLS, so this
+    // check must happen first using the user-scoped client.
+    if (parsed.clinicId) {
+      const supabase = await createSupabaseServerClient();
+      await assertLegalAcceptanceClinicMembership(supabase, {
+        userId: user.id,
+        clinicId: parsed.clinicId,
+      });
     }
 
     const admin = createSupabaseAdminClient();

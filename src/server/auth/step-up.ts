@@ -177,6 +177,14 @@ export async function requireSensitiveStepUp(
       "STEP_UP_REQUIRED: Verify with your authenticator app in Account security to continue.",
     );
   }
+  // Fail closed when the session assurance level is unknown/unreadable: never
+  // accept a password step-up cookie without a confirmed AAL1 session.
+  if (assurance.currentLevel !== "aal1" || assurance.nextLevel !== "aal1") {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Unable to verify your security level. Please try again.",
+    );
+  }
   if (await hasValidStepUpCookie(user.id)) return;
   throw new AppError(
     "FORBIDDEN",

@@ -6,10 +6,9 @@ import {
 } from "@/lib/razorpay/client";
 import { MAX_CLINICS_PER_ACCOUNT } from "@/modules/contracts";
 import {
-  activateOwnerSubscriptionPeriod,
-  calculateMidCycleUpgradeUsd,
   getSubscriptionPriceUsd,
   reactivateLockedClinics,
+  resolveMidCycleUpgradePricing,
 } from "@/modules/subscriptions/service";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { AppError, toErrorResponse } from "@/server/errors/app-error";
@@ -18,6 +17,7 @@ import { logApiEvent } from "@/server/logging/api-logger";
 interface RazorpayWebhookNotes {
   subscriptionId?: string;
   requestedClinicLimit?: string;
+  fromClinicLimit?: string;
   ownerUserId?: string;
   planType?: string;
   clinicLimit?: string;
@@ -135,6 +135,14 @@ async function handlePaidOrderEvent(
 
   if (!orderId) return { ignored: true, reason: "missing_order_id" };
 
+  // Every paid order event must carry the Razorpay payment id: it is the
+  // redemption marker key and durable payments key. Without it we cannot
+  // guarantee idempotency, so refuse to apply an unkeyed entitlement.
+  const paymentId = paymentEntity?.id;
+  if (!paymentId) {
+    return { ignored: true, reason: "missing_payment_id" };
+  }
+
   const order = await fetchRazorpayOrder(orderId);
 
   if (order.currency !== "USD") {
@@ -190,7 +198,7 @@ async function handlePaidOrderEvent(
     const { data: sub, error: subErr } = await admin
       .from("subscriptions")
       .select(
-        "id, owner_user_id, plan_type, clinic_limit, pending_clinic_limit, status",
+        "id, owner_user_id, plan_type, clinic_limit, pending_clinic_limit, status, current_period_end",
       )
       .eq("id", notes.subscriptionId)
       .maybeSingle();
@@ -202,41 +210,86 @@ async function handlePaidOrderEvent(
     if (sub.plan_type !== "monthly" && sub.plan_type !== "six_month") {
       return { ignored: true, reason: "not_a_paid_plan" };
     }
-    if (sub.pending_clinic_limit !== requestedLimit) {
-      return { ignored: true, reason: "pending_limit_mismatch" };
+    const periodEndMs = sub.current_period_end
+      ? Date.parse(sub.current_period_end as string)
+      : null;
+    if (
+      sub.status !== "active" ||
+      (periodEndMs !== null && !Number.isNaN(periodEndMs) && periodEndMs <= Date.now())
+    ) {
+      return { ignored: true, reason: "subscription_not_active" };
     }
-
-    const differenceUsd = calculateMidCycleUpgradeUsd({
+    // Authoritative pricing: use the current clinic_limit when the pending
+    // tier matches; otherwise re-price from the order's fromClinicLimit note
+    // so duplicate/superseded paid orders can still be validated and recorded
+    // for reconciliation (RPC returns unapplied instead of dropping them).
+    const pricing = resolveMidCycleUpgradePricing({
       planType: sub.plan_type,
       currentClinicLimit: sub.clinic_limit,
+      pendingClinicLimit: sub.pending_clinic_limit,
       requestedClinicLimit: requestedLimit,
+      noteFromClinicLimit: notes.fromClinicLimit,
     });
-
-    if (differenceUsd <= 0 || order.amount !== differenceUsd * 100) {
+    if (!pricing.ok) {
+      if (
+        pricing.reason === "pending_limit_mismatch" ||
+        pricing.reason === "missing_from_limit"
+      ) {
+        return { ignored: true, reason: "pending_limit_mismatch" };
+      }
       return { ignored: true, reason: "upgrade_amount_mismatch" };
     }
 
-    const { data: upgraded, error: upgradeErr } = await admin
-      .from("subscriptions")
-      .update({
-        clinic_limit: requestedLimit,
-        pending_clinic_limit: null,
-        status: "active",
-      })
-      .eq("id", sub.id)
-      .eq("pending_clinic_limit", requestedLimit)
-      .select("id")
-      .maybeSingle();
-
-    if (upgradeErr) {
-      throw new AppError("INTERNAL_ERROR", "Unable to apply clinic tier upgrade.");
-    }
-    if (!upgraded) {
-      return { ignored: true, reason: "upgrade_already_applied" };
+    if (order.amount !== pricing.differenceUsd * 100) {
+      return { ignored: true, reason: "upgrade_amount_mismatch" };
     }
 
-    await reactivateLockedClinics(admin, upgraded.id);
-
+    const { data: rpcData, error: rpcErr } = await admin.rpc(
+      "fulfill_upgrade_payment",
+      {
+        p_subscription_id: sub.id,
+        p_owner_user_id: sub.owner_user_id as string,
+        p_requested_clinic_limit: requestedLimit,
+        p_razorpay_order_id: order.id ?? orderId,
+        p_razorpay_payment_id: paymentId,
+        p_amount_cents: order.amount,
+      },
+    );
+    if (rpcErr) {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Unable to finalize subscription payment.",
+      );
+    }
+    const result = rpcData as {
+      status?: string;
+      reason?: string;
+      subscription?: unknown;
+    } | null;
+    if (!result || typeof result !== "object") {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Unable to finalize subscription payment.",
+      );
+    }
+    if (result.status === "already_redeemed") {
+      return { ignored: true, reason: "payment_already_redeemed" };
+    }
+    if (result.status === "unapplied") {
+      return {
+        ignored: true,
+        reason:
+          typeof result.reason === "string"
+            ? result.reason
+            : "pending_limit_mismatch",
+      };
+    }
+    if (result.status !== "applied") {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Unable to finalize subscription payment.",
+      );
+    }
     return { applied: "upgrade" };
   }
 
@@ -272,12 +325,42 @@ async function handlePaidOrderEvent(
     }
     if (!owner) return { ignored: true, reason: "owner_not_found" };
 
-    await activateOwnerSubscriptionPeriod(admin, {
-      ownerUserId: notes.ownerUserId,
-      planType: notes.planType,
-      clinicLimit,
-    });
-
+    const { data: rpcData, error: rpcErr } = await admin.rpc(
+      "fulfill_subscription_payment",
+      {
+        p_owner_user_id: notes.ownerUserId,
+        p_plan_type: notes.planType,
+        p_clinic_limit: clinicLimit,
+        p_razorpay_order_id: order.id ?? orderId,
+        p_razorpay_payment_id: paymentId,
+        p_amount_cents: order.amount,
+      },
+    );
+    if (rpcErr) {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Unable to finalize subscription payment.",
+      );
+    }
+    const result = rpcData as {
+      status?: string;
+      subscription?: unknown;
+    } | null;
+    if (!result || typeof result !== "object") {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Unable to finalize subscription payment.",
+      );
+    }
+    if (result.status === "already_redeemed") {
+      return { ignored: true, reason: "payment_already_redeemed" };
+    }
+    if (result.status !== "applied") {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Unable to finalize subscription payment.",
+      );
+    }
     return { applied: "subscription" };
   }
 

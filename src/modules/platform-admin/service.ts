@@ -57,7 +57,7 @@ export async function setClinicSuspensionStatus(input: unknown) {
     throw new AppError("NOT_FOUND", "Clinic not found.");
   }
 
-  await recordClinicAuditEvent(admin, {
+  await recordClinicAuditEvent({
     clinicId: data.id,
     actorUserId: actor.id,
     action:
@@ -106,7 +106,7 @@ export async function reviewClinicVerification(
     throw new AppError("NOT_FOUND", "Clinic not found.");
   }
 
-  await recordClinicAuditEvent(admin, {
+  await recordClinicAuditEvent({
     clinicId: data.id,
     actorUserId: actor.id,
     action:

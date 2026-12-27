@@ -20,6 +20,114 @@ const serverEnvSchema = publicEnvSchema.extend({
   STEP_UP_SECRET: z.string().min(1).optional(),
 });
 
+export const REQUIRED_PRODUCTION_ENV_VARS = [
+  "NEXT_PUBLIC_SUPABASE_URL",
+  "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "RAZORPAY_KEY_ID",
+  "RAZORPAY_KEY_SECRET",
+  "RAZORPAY_WEBHOOK_SECRET",
+  "RESEND_API_KEY",
+  "CRON_SECRET",
+  "STEP_UP_SECRET",
+] as const;
+
+export type RequiredProductionEnvVar =
+  (typeof REQUIRED_PRODUCTION_ENV_VARS)[number];
+
+export type EnvSource = Record<string, string | undefined>;
+
+export interface ProductionEnvReadiness {
+  ready: boolean;
+  missing: RequiredProductionEnvVar[];
+  warnings: string[];
+}
+
+function isMissingEnvValue(value: string | undefined): boolean {
+  return typeof value !== "string" || value.trim().length === 0;
+}
+
+function isLocalhostUrl(value: string): boolean {
+  try {
+    const hostname = new URL(value).hostname.toLowerCase();
+    return (
+      hostname === "localhost" ||
+      hostname === "127.0.0.1" ||
+      hostname === "::1" ||
+      hostname === "[::1]"
+    );
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Pure helper that lists required core production variables that are absent
+ * or blank. When NODE_ENV is explicitly non-production the check is a no-op;
+ * an env object without NODE_ENV is checked directly. Never returns values.
+ */
+export function getMissingProductionEnvVars(
+  env: EnvSource = process.env,
+): RequiredProductionEnvVar[] {
+  if (env.NODE_ENV && env.NODE_ENV !== "production") {
+    return [];
+  }
+
+  return REQUIRED_PRODUCTION_ENV_VARS.filter((name) =>
+    isMissingEnvValue(env[name]),
+  );
+}
+
+/**
+ * Production-only readiness report. Does not throw and never exposes secret
+ * values; warnings cover non-fatal production misconfiguration such as a
+ * localhost app URL.
+ */
+export function getProductionEnvReadiness(
+  env: EnvSource = process.env,
+): ProductionEnvReadiness {
+  if (env.NODE_ENV !== "production") {
+    return { ready: true, missing: [], warnings: [] };
+  }
+
+  const missing = getMissingProductionEnvVars(env);
+  const warnings: string[] = [];
+  const appUrl = env.NEXT_PUBLIC_APP_URL?.trim();
+  if (!appUrl || isLocalhostUrl(appUrl)) {
+    warnings.push(
+      "NEXT_PUBLIC_APP_URL is unset or points to localhost in production.",
+    );
+  }
+
+  const stepUpSecret = env.STEP_UP_SECRET?.trim();
+  if (stepUpSecret && stepUpSecret.length < 32) {
+    warnings.push(
+      "STEP_UP_SECRET is shorter than 32 characters; the derived fallback key will be used.",
+    );
+  }
+
+  return { ready: missing.length === 0, missing, warnings };
+}
+
+/**
+ * Fails closed in production when required core configuration is missing.
+ * The error lists variable names only, never their values. No-op outside
+ * production so local development, tests, and builds keep working without
+ * real secrets.
+ */
+export function assertProductionEnvReady(env: EnvSource = process.env): void {
+  if (env.NODE_ENV !== "production") {
+    return;
+  }
+
+  const missing = getMissingProductionEnvVars(env);
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing required production configuration: ${missing.join(", ")}.`,
+    );
+  }
+}
+
 export function getPublicEnv() {
   return publicEnvSchema.parse({
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL || undefined,

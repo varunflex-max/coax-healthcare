@@ -87,6 +87,44 @@ describe("audit remediation invariants", () => {
     expect(reporter).toContain("sendBeacon");
   });
 
+  it("keeps owner export/list/count flows on the user-scoped client so the 0017 RLS owner exception applies", () => {
+    const exportRoute = readRepoFile(
+      "src/app/api/clinics/[clinicId]/export/route.ts",
+    );
+    // Owner export reads clinics and clinical rows through the authenticated
+    // (RLS-enforced) client, verifies ownership, and keeps step-up + window.
+    expect(exportRoute).toContain("createSupabaseServerClient");
+    expect(exportRoute).not.toContain("createSupabaseAdminClient");
+    expect(exportRoute).toContain("clinic.owner_user_id !== user.id");
+    expect(exportRoute).toContain("isWithinThirtyDayExportWindow");
+    expect(exportRoute).toContain("await requireSensitiveStepUp(user)");
+
+    const clinicService = readRepoFile("src/modules/clinics/service.ts").replace(
+      /\r\n/g,
+      "\n",
+    );
+    // listUserClinics and registerOwnerClinic counts use user-scoped client.
+    expect(clinicService).toContain("export async function listUserClinics()");
+    expect(clinicService).toContain(
+      'from("clinic_memberships")\n    .select("roles, clinics!inner(id, name, slug, timezone, status)")\n    .eq("user_id", user.id)\n    .eq("status", "active")',
+    );
+    expect(clinicService).toContain(
+      'from("clinics")\n    .select("id", { count: "exact", head: true })\n    .eq("subscription_id", subscription.id)\n    .is("deleted_at", null)',
+    );
+
+    // Page context resolves the locked screen from the user-scoped clinic read.
+    const pageContext = readRepoFile("src/server/authorization/page-context.ts");
+    expect(pageContext).toContain("createSupabaseServerClient");
+    expect(pageContext).toContain('if (clinicSummary.status !== "active")');
+    expect(pageContext).toContain('status: "locked"');
+
+    // RBAC guard still reads the clinic through the user-scoped client and
+    // enforces clinic status server-side (owner does not bypass 423s).
+    const rbac = readRepoFile("src/server/authorization/rbac.ts");
+    expect(rbac).toContain("createSupabaseServerClient");
+    expect(rbac).toContain('if (params.clinicStatus !== "active")');
+  });
+
   it("supports optional NEXT_PUBLIC_COOKIE_DOMAIN for subdomain sessions", () => {
     const env = readRepoFile("src/lib/env.ts");
     expect(env).toContain("NEXT_PUBLIC_COOKIE_DOMAIN");

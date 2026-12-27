@@ -60,6 +60,95 @@ export function calculateMidCycleUpgradeUsd(params: {
   return Math.max(0, newPrice - currentPrice);
 }
 
+/**
+ * Parses the `fromClinicLimit` Razorpay order note recorded when a mid-cycle
+ * upgrade order is created. Returns an integer clinic limit strictly below the
+ * maximum tier, or null when the note is missing/invalid.
+ */
+export function parseUpgradeFromClinicLimit(value: unknown): number | null {
+  if (typeof value === "number") {
+    if (!Number.isInteger(value)) return null;
+    return value >= 1 && value < MAX_CLINICS_PER_ACCOUNT ? value : null;
+  }
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  if (!Number.isInteger(parsed)) return null;
+  return parsed >= 1 && parsed < MAX_CLINICS_PER_ACCOUNT ? parsed : null;
+}
+
+export type MidCycleUpgradePricingResult =
+  | { ok: true; fromClinicLimit: number; differenceUsd: number }
+  | {
+      ok: false;
+      reason:
+        | "pending_limit_mismatch"
+        | "missing_from_limit"
+        | "stale_from_limit"
+        | "non_increasing_upgrade";
+    };
+
+/**
+ * Authoritatively resolves the base clinic limit and price of a mid-cycle
+ * upgrade order from the subscription state plus the order's recorded
+ * `fromClinicLimit` note. Never trusts the Razorpay order amount itself.
+ *
+ * Rules:
+ * - Pending tier matches the order: base is the current clinic_limit; if a
+ *   fromClinicLimit note is present it must match the current clinic_limit.
+ * - Pending tier is absent or different: a valid fromClinicLimit note is used
+ *   to re-price the order (so already-applied/superseded duplicate orders can
+ *   still be validated and recorded for reconciliation). Without a valid note
+ *   legacy orders have unknown pricing and are rejected.
+ */
+export function resolveMidCycleUpgradePricing(params: {
+  planType: Exclude<PlanType, "trial">;
+  currentClinicLimit: number;
+  pendingClinicLimit: number | null | undefined;
+  requestedClinicLimit: number;
+  noteFromClinicLimit: unknown;
+}): MidCycleUpgradePricingResult {
+  const pending = params.pendingClinicLimit ?? null;
+  const fromNote = parseUpgradeFromClinicLimit(params.noteFromClinicLimit);
+
+  if (pending === params.requestedClinicLimit) {
+    if (fromNote !== null && fromNote !== params.currentClinicLimit) {
+      return { ok: false, reason: "stale_from_limit" };
+    }
+    const base = params.currentClinicLimit;
+    const differenceUsd = calculateMidCycleUpgradeUsd({
+      planType: params.planType,
+      currentClinicLimit: base,
+      requestedClinicLimit: params.requestedClinicLimit,
+    });
+    if (differenceUsd <= 0) {
+      return { ok: false, reason: "non_increasing_upgrade" };
+    }
+    return { ok: true, fromClinicLimit: base, differenceUsd };
+  }
+
+  if (fromNote === null) {
+    if (pending === null && params.currentClinicLimit >= params.requestedClinicLimit) {
+      return { ok: false, reason: "missing_from_limit" };
+    }
+    return { ok: false, reason: "pending_limit_mismatch" };
+  }
+  if (fromNote >= params.requestedClinicLimit) {
+    return { ok: false, reason: "stale_from_limit" };
+  }
+
+  const differenceUsd = calculateMidCycleUpgradeUsd({
+    planType: params.planType,
+    currentClinicLimit: fromNote,
+    requestedClinicLimit: params.requestedClinicLimit,
+  });
+  if (differenceUsd <= 0) {
+    return { ok: false, reason: "non_increasing_upgrade" };
+  }
+  return { ok: true, fromClinicLimit: fromNote, differenceUsd };
+}
+
 export function isTrialExpired(
   planType: PlanType,
   trialEndsAt: string | null,
@@ -70,6 +159,19 @@ export function isTrialExpired(
 }
 
 const EXPORT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Adds months in UTC while clamping end-of-month dates (e.g. Jan 31 + 1m -> Feb 28). */
+function addMonthsUtcClamped(base: Date, months: number): Date {
+  const result = new Date(base.getTime());
+  const day = result.getUTCDate();
+  result.setUTCDate(1);
+  result.setUTCMonth(result.getUTCMonth() + months);
+  const lastDayOfTarget = new Date(
+    Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  result.setUTCDate(Math.min(day, lastDayOfTarget));
+  return result;
+}
 
 /**
  * Enforces the approved 30-day post-expiry/cancellation data export window.
@@ -83,8 +185,15 @@ export function isWithinThirtyDayExportWindow(params: {
   now?: Date;
 }): boolean {
   const now = params.now ?? new Date();
+  const periodEndMs = params.currentPeriodEnd
+    ? new Date(params.currentPeriodEnd).getTime()
+    : null;
+  const isPaidPeriodActive =
+    params.status === "active" &&
+    params.planType !== "trial" &&
+    (periodEndMs === null || Number.isNaN(periodEndMs) || periodEndMs > now.getTime());
   if (
-    params.status === "active" ||
+    isPaidPeriodActive ||
     (params.status === "trialing" &&
       !isTrialExpired(params.planType, params.trialEndsAt, now))
   ) {
@@ -183,7 +292,7 @@ export async function createMidCycleUpgradeCheckout(input: unknown) {
   const supabase = await createSupabaseServerClient();
   const { data: sub, error } = await supabase
     .from("subscriptions")
-    .select("id, plan_type, clinic_limit, status, pending_clinic_limit")
+    .select("id, plan_type, clinic_limit, status, pending_clinic_limit, current_period_end")
     .eq("owner_user_id", user.id)
     .single();
 
@@ -198,6 +307,19 @@ export async function createMidCycleUpgradeCheckout(input: unknown) {
     );
   }
 
+  const periodEndMs = sub.current_period_end
+    ? Date.parse(sub.current_period_end as string)
+    : null;
+  if (
+    sub.status !== "active" ||
+    (periodEndMs !== null && !Number.isNaN(periodEndMs) && periodEndMs <= Date.now())
+  ) {
+    throw new AppError(
+      "CONFLICT",
+      "Only active, unexpired paid subscriptions can upgrade mid-cycle. Start or renew a plan first.",
+    );
+  }
+
   if (parsed.requestedClinicLimit <= sub.clinic_limit) {
     throw new AppError(
       "VALIDATION_ERROR",
@@ -205,19 +327,17 @@ export async function createMidCycleUpgradeCheckout(input: unknown) {
     );
   }
 
-  // A pending upgrade is bound to one tier: overwriting it with a different
-  // tier would strand the earlier order (paid, but neither the direct
-  // verification nor the webhook will apply it, because both require the
-  // pending tier to match the order). Re-checkout for the same pending tier
-  // is allowed; changing tier waits until the pending upgrade resolves.
+  // Only one pending upgrade checkout may exist at a time. Allowing repeated
+  // checkouts (even for the same tier) could mint multiple paid orders while
+  // only one can ever be applied; the owner must complete the pending checkout
+  // or clear/abandon it first via clearPendingUpgrade.
   if (
     sub.pending_clinic_limit !== null &&
-    sub.pending_clinic_limit !== undefined &&
-    sub.pending_clinic_limit !== parsed.requestedClinicLimit
+    sub.pending_clinic_limit !== undefined
   ) {
     throw new AppError(
       "CONFLICT",
-      "A different clinic tier upgrade is already pending. Complete that checkout first, or contact support to clear the pending upgrade.",
+      "A clinic tier upgrade checkout is already pending. Complete that checkout, or clear the pending upgrade before starting another.",
     );
   }
 
@@ -233,6 +353,7 @@ export async function createMidCycleUpgradeCheckout(input: unknown) {
     notes: {
       subscriptionId: sub.id,
       requestedClinicLimit: String(parsed.requestedClinicLimit),
+      fromClinicLimit: String(sub.clinic_limit),
     },
   });
 
@@ -264,10 +385,12 @@ export async function createMidCycleUpgradeCheckout(input: unknown) {
  * different target clinic limit without support intervention.
  */
 /**
- * Best-effort durable billing history writer. Idempotent on razorpay_payment_id.
- * Never throws so a logging failure cannot block entitlement activation.
+ * Durable billing history writer. Idempotent on razorpay_payment_id.
+ * Paid orders are primarily written inside the atomic fulfillment RPCs; this
+ * helper remains for callers that record receipts directly and now surfaces
+ * persistence errors instead of silently dropping paid payments.
  */
-async function recordSubscriptionPayment(
+export async function recordSubscriptionPayment(
   admin: ReturnType<typeof createSupabaseAdminClient>,
   params: {
     subscriptionId: string;
@@ -278,26 +401,27 @@ async function recordSubscriptionPayment(
     planType: Exclude<PlanType, "trial">;
     clinicLimit: number;
     kind: "subscription" | "upgrade";
+    applied?: boolean;
   },
 ): Promise<void> {
-  try {
-    await admin.from("payments").upsert(
-      {
-        subscription_id: params.subscriptionId,
-        owner_user_id: params.ownerUserId,
-        razorpay_order_id: params.razorpayOrderId,
-        razorpay_payment_id: params.razorpayPaymentId,
-        amount_cents: params.amountCents,
-        currency: "USD",
-        plan_type: params.planType,
-        clinic_limit: params.clinicLimit,
-        kind: params.kind,
-        status: "paid",
-      },
-      { onConflict: "razorpay_payment_id", ignoreDuplicates: true },
-    );
-  } catch {
-    // Non-fatal: entitlement activation remains authoritative.
+  const { error } = await admin.from("payments").upsert(
+    {
+      subscription_id: params.subscriptionId,
+      owner_user_id: params.ownerUserId,
+      razorpay_order_id: params.razorpayOrderId,
+      razorpay_payment_id: params.razorpayPaymentId,
+      amount_cents: params.amountCents,
+      currency: "USD",
+      plan_type: params.planType,
+      clinic_limit: params.clinicLimit,
+      kind: params.kind,
+      status: "paid",
+      applied: params.applied ?? true,
+    },
+    { onConflict: "razorpay_payment_id", ignoreDuplicates: true },
+  );
+  if (error) {
+    throw new AppError("INTERNAL_ERROR", "Unable to record subscription payment.");
   }
 }
 
@@ -390,8 +514,9 @@ export async function reactivateLockedClinics(
 }
 
 /**
- * Shared subscription activation/renewal writer used by both direct checkout
- * verification and Razorpay webhook fulfillment.
+ * @deprecated Non-atomic legacy activation writer. Paid checkout/webhook
+ * fulfillment now uses the atomic `fulfill_subscription_payment` RPC.
+ * Kept for compatibility with older callers/tests; do not use for paid flows.
  */
 export async function activateOwnerSubscriptionPeriod(
   admin: ReturnType<typeof createSupabaseAdminClient>,
@@ -404,18 +529,29 @@ export async function activateOwnerSubscriptionPeriod(
 ) {
   const now = params.now ?? new Date();
   const months = params.planType === "six_month" ? 6 : 1;
-  const periodEnd = new Date(now);
-  periodEnd.setUTCMonth(periodEnd.getUTCMonth() + months);
 
   const { data: existing, error: existingErr } = await admin
     .from("subscriptions")
-    .select("id")
+    .select("id, status, current_period_end")
     .eq("owner_user_id", params.ownerUserId)
     .maybeSingle();
 
   if (existingErr) {
     throw new AppError("INTERNAL_ERROR", "Unable to load subscription.");
   }
+
+  // Anchor early renewals to the remaining active period end so owners never
+  // forfeit already-paid days, and clamp month-end dates (Jan 31 -> Feb 28).
+  const existingEndMs = existing?.current_period_end
+    ? Date.parse(existing.current_period_end as string)
+    : NaN;
+  const anchor =
+    existing?.status === "active" &&
+    !Number.isNaN(existingEndMs) &&
+    existingEndMs > now.getTime()
+      ? new Date(existingEndMs)
+      : now;
+  const periodEnd = addMonthsUtcClamped(anchor, months);
 
   const payload = {
     owner_user_id: params.ownerUserId,
@@ -450,6 +586,9 @@ export async function activateOwnerSubscriptionPeriod(
 }
 
 /**
+ * @deprecated Non-atomic legacy redemption helper. Paid fulfillment now claims
+ * `payment:<id>` inside the atomic fulfillment RPCs.
+ *
  * Claims a Razorpay payment idempotency marker BEFORE any entitlement write.
  *
  * The webhook_events primary key makes the claim atomic: two concurrent
@@ -458,10 +597,31 @@ export async function activateOwnerSubscriptionPeriod(
  * `releasePaymentRedemption` removes the claim so the paid payment is not
  * burned and the caller can retry.
  */
-async function claimPaymentRedemption(
+export async function claimPaymentRedemption(
   admin: ReturnType<typeof createSupabaseAdminClient>,
-  paymentEventId: string,
-): Promise<void> {
+  razorpayPaymentId: string,
+): Promise<string> {
+  // Defense in depth for markers deleted by the pre-0014 90-day cleanup:
+  // a durable payment receipt in public.payments also proves redemption.
+  const { data: existingPayment, error: paymentLookupErr } = await admin
+    .from("payments")
+    .select("id")
+    .eq("razorpay_payment_id", razorpayPaymentId)
+    .maybeSingle();
+  if (paymentLookupErr) {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Unable to check payment redemption history.",
+    );
+  }
+  if (existingPayment) {
+    throw new AppError(
+      "CONFLICT",
+      "This Razorpay payment has already been redeemed.",
+    );
+  }
+
+  const paymentEventId = `payment:${razorpayPaymentId}`;
   const { error } = await admin.from("webhook_events").insert({
     id: paymentEventId,
     event_type: "payment.verified",
@@ -479,10 +639,11 @@ async function claimPaymentRedemption(
       "Unable to record payment verification.",
     );
   }
+  return paymentEventId;
 }
 
-/** Best-effort rollback of a redemption claim after a downstream failure. */
-async function releasePaymentRedemption(
+/** @deprecated Legacy rollback helper superseded by transactional RPC rollback. */
+export async function releasePaymentRedemption(
   admin: ReturnType<typeof createSupabaseAdminClient>,
   paymentEventId: string,
 ): Promise<void> {
@@ -552,8 +713,6 @@ export async function verifyAndActivateSubscriptionPayment(input: unknown) {
     ? Number(notes.requestedClinicLimit)
     : null;
 
-  let upgradePlanType: Exclude<PlanType, "trial"> | null = null;
-  let upgradeAlreadyApplied = false;
   let expectedAmountCents: number;
 
   if (upgradeSubscriptionId) {
@@ -574,6 +733,18 @@ export async function verifyAndActivateSubscriptionPayment(input: unknown) {
         "Upgrade a paid monthly or six-month plan to change clinic count.",
       );
     }
+    const periodEndMs = sub.current_period_end
+      ? Date.parse(sub.current_period_end as string)
+      : null;
+    if (
+      sub.status !== "active" ||
+      (periodEndMs !== null && !Number.isNaN(periodEndMs) && periodEndMs <= Date.now())
+    ) {
+      throw new AppError(
+        "CONFLICT",
+        "Only active, unexpired paid subscriptions can upgrade mid-cycle. Start or renew a plan first.",
+      );
+    }
     if (
       upgradeRequestedLimit === null ||
       !Number.isInteger(upgradeRequestedLimit) ||
@@ -586,42 +757,58 @@ export async function verifyAndActivateSubscriptionPayment(input: unknown) {
       );
     }
 
-    upgradePlanType = sub.plan_type;
+    const pending = sub.pending_clinic_limit ?? null;
 
     // Require the pending tier to match this order, exactly like the webhook
     // path. Without it, an order minted for tier A could be redeemed after
     // the pending tier moved to B and silently grant tier A at B-era pricing
     // (or vice versa). The one exception is a retry of an upgrade that a
-    // previous attempt already applied (pending cleared, limit reached):
-    // that is proof of payment for this tier, and re-running the remaining
-    // steps (clinic reactivation) must stay possible.
-    const alreadyApplied =
-      sub.pending_clinic_limit === null &&
-      sub.clinic_limit === upgradeRequestedLimit;
-    if (alreadyApplied) {
-      upgradeAlreadyApplied = true;
-      expectedAmountCents = order.amount;
-    } else {
-      if (sub.pending_clinic_limit !== upgradeRequestedLimit) {
+    // previous attempt already applied (pending cleared, limit reached).
+    if (pending !== null && pending !== upgradeRequestedLimit) {
+      throw new AppError(
+        "CONFLICT",
+        "This upgrade order no longer matches the pending clinic tier.",
+      );
+    }
+    if (pending === null && sub.clinic_limit < upgradeRequestedLimit) {
+      throw new AppError(
+        "CONFLICT",
+        "This upgrade order no longer matches the pending clinic tier.",
+      );
+    }
+
+    // Never trust order.amount. Re-price from the authoritative tier and the
+    // order's recorded fromClinicLimit note (required for already-applied
+    // retries where the pending tier has already been cleared).
+    const pricing = resolveMidCycleUpgradePricing({
+      planType: sub.plan_type,
+      currentClinicLimit: sub.clinic_limit,
+      pendingClinicLimit: pending,
+      requestedClinicLimit: upgradeRequestedLimit,
+      noteFromClinicLimit: notes.fromClinicLimit,
+    });
+    if (!pricing.ok) {
+      if (
+        pricing.reason === "stale_from_limit" ||
+        pricing.reason === "missing_from_limit"
+      ) {
         throw new AppError(
           "CONFLICT",
-          "This upgrade order no longer matches the pending clinic tier.",
+          "This upgrade order pricing can no longer be verified. Please start a new checkout or contact support.",
         );
       }
-      const differenceUsd = calculateMidCycleUpgradeUsd({
-        planType: sub.plan_type,
-        currentClinicLimit: sub.clinic_limit,
-        requestedClinicLimit: upgradeRequestedLimit,
-      });
-
-      if (differenceUsd <= 0) {
+      if (pricing.reason === "non_increasing_upgrade") {
         throw new AppError(
           "CONFLICT",
           "This upgrade does not add any clinics. Downgrades take effect at the next billing cycle.",
         );
       }
-      expectedAmountCents = differenceUsd * 100;
+      throw new AppError(
+        "CONFLICT",
+        "This upgrade order no longer matches the pending clinic tier.",
+      );
     }
+    expectedAmountCents = pricing.differenceUsd * 100;
   } else {
     if (notes.ownerUserId !== user.id) {
       throw new AppError(
@@ -653,104 +840,106 @@ export async function verifyAndActivateSubscriptionPayment(input: unknown) {
     );
   }
 
-  // Idempotency: claim the payment marker atomically before any entitlement
-  // write, so concurrent retries cannot redeem the same payment twice. The
-  // try/catch below releases the claim if an entitlement write fails, so a
-  // transient error does not burn a paid payment.
-  const paymentEventId = `payment:${parsed.razorpayPaymentId}`;
-  await claimPaymentRedemption(admin, paymentEventId);
+  // Idempotency, entitlement writes, clinic reactivation and the payment
+  // receipt all happen inside one atomic SECURITY DEFINER RPC transaction.
+  // Any failure rolls back the redemption marker too, so the paid payment
+  // remains retryable instead of being burned.
+  interface FulfillmentResult {
+    status?: string;
+    reason?: string;
+    subscription?: {
+      id: string;
+      plan_type: PlanType;
+      clinic_limit: number;
+      status: string;
+      current_period_end: string | null;
+    } | null;
+  }
 
-  try {
-  if (upgradeSubscriptionId && upgradePlanType && upgradeRequestedLimit !== null) {
-    if (upgradeAlreadyApplied) {
-      // A previous attempt applied the tier but failed before reactivating
-      // clinics (or the client never saw success). Finish the job instead of
-      // rejecting the retry: the payment was already verified and claimed.
-      const { data: currentSub, error: currentErr } = await admin
-        .from("subscriptions")
-        .select("id, plan_type, clinic_limit, status, current_period_end")
-        .eq("id", upgradeSubscriptionId)
-        .eq("owner_user_id", user.id)
-        .single();
-      if (currentErr || !currentSub) {
-        throw new AppError("INTERNAL_ERROR", "Unable to load subscription.");
-      }
-      await reactivateLockedClinics(admin, currentSub.id);
-      return currentSub;
+  if (upgradeSubscriptionId && upgradeRequestedLimit !== null) {
+    const { data: rpcData, error: rpcErr } = await admin.rpc(
+      "fulfill_upgrade_payment",
+      {
+        p_subscription_id: upgradeSubscriptionId,
+        p_owner_user_id: user.id,
+        p_requested_clinic_limit: upgradeRequestedLimit,
+        p_razorpay_order_id: order.id ?? parsed.razorpayOrderId,
+        p_razorpay_payment_id: parsed.razorpayPaymentId,
+        p_amount_cents: order.amount,
+      },
+    );
+    if (rpcErr) {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Unable to finalize subscription payment.",
+      );
     }
-
-    const { data: upgraded, error: upgradeErr } = await admin
-      .from("subscriptions")
-      .update({
-        clinic_limit: upgradeRequestedLimit,
-        pending_clinic_limit: null,
-        status: "active",
-      })
-      .eq("id", upgradeSubscriptionId)
-      .eq("owner_user_id", user.id)
-      .eq("pending_clinic_limit", upgradeRequestedLimit)
-      .select("id, plan_type, clinic_limit, status, current_period_end")
-      .maybeSingle();
-
-    if (upgradeErr) {
-      throw new AppError("INTERNAL_ERROR", "Unable to apply clinic tier upgrade.");
+    const result = rpcData as FulfillmentResult | null;
+    if (!result || typeof result !== "object") {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Unable to finalize subscription payment.",
+      );
     }
-    if (!upgraded) {
-      // Lost a race with the webhook (or a duplicate verify): the pending
-      // tier is no longer ours to apply. If the tier nevertheless reached
-      // the requested limit, treat as applied; otherwise conflict.
-      const { data: currentSub } = await admin
-        .from("subscriptions")
-        .select("id, plan_type, clinic_limit, status, current_period_end")
-        .eq("id", upgradeSubscriptionId)
-        .eq("owner_user_id", user.id)
-        .maybeSingle();
-      if (!currentSub || currentSub.clinic_limit !== upgradeRequestedLimit) {
-        throw new AppError(
-          "CONFLICT",
-          "This upgrade has already been applied or superseded.",
-        );
-      }
-      await reactivateLockedClinics(admin, currentSub.id);
-      return currentSub;
+    if (result.status === "already_redeemed") {
+      throw new AppError(
+        "CONFLICT",
+        "This Razorpay payment has already been redeemed.",
+      );
     }
-
-    await reactivateLockedClinics(admin, upgraded.id);
-    await recordSubscriptionPayment(admin, {
-      subscriptionId: upgraded.id,
-      ownerUserId: user.id,
-      razorpayOrderId: parsed.razorpayOrderId,
-      razorpayPaymentId: parsed.razorpayPaymentId,
-      amountCents: order.amount,
-      planType: upgradePlanType,
-      clinicLimit: upgradeRequestedLimit,
-      kind: "upgrade",
-    });
-
-    return upgraded;
+    if (result.status === "unapplied") {
+      throw new AppError(
+        "CONFLICT",
+        "This upgrade has already been applied or superseded.",
+      );
+    }
+    if (result.status !== "applied" || !result.subscription) {
+      throw new AppError(
+        "INTERNAL_ERROR",
+        "Unable to finalize subscription payment.",
+      );
+    }
+    return result.subscription;
   }
 
   const planType = notes.planType as Exclude<PlanType, "trial">;
   const clinicLimit = Number(notes.clinicLimit);
 
-  const activated = await activateOwnerSubscriptionPeriod(admin, {
-    ownerUserId: user.id,
-    planType,
-    clinicLimit,
-  });
-  await recordSubscriptionPayment(admin, {
-    subscriptionId: activated.id,
-    ownerUserId: user.id,
-    razorpayOrderId: parsed.razorpayOrderId,
-    razorpayPaymentId: parsed.razorpayPaymentId,
-    amountCents: order.amount,
-    planType,
-    clinicLimit,
-    kind: "subscription",
-  });
-  return activated;
-  } catch (err) {
-    await releasePaymentRedemption(admin, paymentEventId);
-    throw err;
+  const { data: rpcData, error: rpcErr } = await admin.rpc(
+    "fulfill_subscription_payment",
+    {
+      p_owner_user_id: user.id,
+      p_plan_type: planType,
+      p_clinic_limit: clinicLimit,
+      p_razorpay_order_id: order.id ?? parsed.razorpayOrderId,
+      p_razorpay_payment_id: parsed.razorpayPaymentId,
+      p_amount_cents: order.amount,
+    },
+  );
+  if (rpcErr) {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Unable to finalize subscription payment.",
+    );
   }
+  const result = rpcData as FulfillmentResult | null;
+  if (!result || typeof result !== "object") {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Unable to finalize subscription payment.",
+    );
+  }
+  if (result.status === "already_redeemed") {
+    throw new AppError(
+      "CONFLICT",
+      "This Razorpay payment has already been redeemed.",
+    );
+  }
+  if (result.status !== "applied" || !result.subscription) {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Unable to finalize subscription payment.",
+    );
+  }
+  return result.subscription;
 }

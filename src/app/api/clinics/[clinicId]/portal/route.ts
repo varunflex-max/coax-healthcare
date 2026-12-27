@@ -225,7 +225,7 @@ export async function PATCH(
       );
     }
 
-    await recordClinicAuditEvent(admin, {
+    await recordClinicAuditEvent({
       clinicId,
       actorUserId: user.id,
       action: `appointment.patient_${parsed.action}`,

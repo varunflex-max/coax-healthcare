@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AppHeader } from "@/components/shell/AppHeader";
+import { LegalAcceptanceCheckbox } from "@/components/legal/LegalAcceptanceCheckbox";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/FormControls";
 import { Alert, Card, StatusBadge } from "@/components/ui/Primitives";
@@ -23,6 +24,7 @@ export default function StaffOnboardingPage() {
   const [authUserEmail, setAuthUserEmail] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [joined, setJoined] = React.useState(false);
+  const [acceptTerms, setAcceptTerms] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
 
   React.useEffect(() => {
@@ -76,6 +78,12 @@ export default function StaffOnboardingPage() {
 
   async function handleConfirmJoin() {
     if (!verified) return;
+    if (!acceptTerms) {
+      setError(
+        "Please accept the Terms of Service and Privacy Notice before joining.",
+      );
+      return;
+    }
 
     setError(null);
     setBusy(true);
@@ -117,7 +125,7 @@ export default function StaffOnboardingPage() {
       const res = await fetch("/api/onboarding/staff", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: codeInput.trim() }),
+        body: JSON.stringify({ code: codeInput.trim(), acceptTerms: true }),
       });
       const json = await res.json();
       if (!json.ok) {
@@ -135,7 +143,7 @@ export default function StaffOnboardingPage() {
   return (
     <div className="coax-hero-backdrop min-h-screen">
       <AppHeader />
-      <main className="animate-coax-fade-up mx-auto max-w-xl space-y-6 px-4 py-10 sm:px-6 sm:py-14">
+      <main className="animate-coax-fade-up public mx-auto max-w-xl space-y-6 px-4 py-10 sm:px-6 sm:py-14">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-coax-text sm:text-3xl">
             Clinic Staff Registration
@@ -247,6 +255,11 @@ export default function StaffOnboardingPage() {
               <p className="text-xs text-coax-muted">
                 Confirm to join this clinic with the assigned role.
               </p>
+              <LegalAcceptanceCheckbox
+                id="staff-accept-terms"
+                checked={acceptTerms}
+                onChange={setAcceptTerms}
+              />
               <Button
                 className="w-full"
                 onClick={handleConfirmJoin}

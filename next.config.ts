@@ -20,27 +20,8 @@ const nextConfig: NextConfig = {
             key: "Strict-Transport-Security",
             value: "max-age=31536000; includeSubDomains",
           },
-          {
-            key: "Content-Security-Policy",
-            value: [
-              "default-src 'self'",
-              // 'unsafe-eval' is only needed by the dev server; production
-              // builds must not grant eval to any injected script.
-              `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"} https://checkout.razorpay.com https://checkout-static.razorpay.com https://checkout-static-next.razorpay.com`,
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "font-src 'self' data: https://fonts.gstatic.com",
-              "img-src 'self' data: https:",
-              "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com wss://*.supabase.co https://*.supabase.co",
-              "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
-              "base-uri 'self'",
-              "form-action 'self'",
-              "object-src 'none'",
-              "frame-ancestors 'none'",
-              ...(process.env.NODE_ENV === "production"
-                ? ["upgrade-insecure-requests"]
-                : []),
-            ].join("; "),
-          },
+          // Content-Security-Policy is generated per request in src/middleware.ts
+          // so Next.js scripts receive a fresh nonce (no 'unsafe-inline').
         ],
       },
     ];

@@ -82,6 +82,7 @@ function loadCheckoutScript(): Promise<void> {
     const handleLoad = () => resolve();
     const handleError = () => {
       scriptPromise = null;
+      scriptEl?.remove();
       reject(
         new Error(
           "Could not load Razorpay Checkout. Check your network connection and try again.",
@@ -89,6 +90,7 @@ function loadCheckoutScript(): Promise<void> {
       );
     };
 
+    let scriptEl: HTMLScriptElement | null = existing;
     if (existing) {
       existing.addEventListener("load", handleLoad, { once: true });
       existing.addEventListener("error", handleError, { once: true });
@@ -96,6 +98,7 @@ function loadCheckoutScript(): Promise<void> {
     }
 
     const script = document.createElement("script");
+    scriptEl = script;
     script.src = CHECKOUT_SCRIPT_SRC;
     script.async = true;
     script.addEventListener("load", handleLoad, { once: true });

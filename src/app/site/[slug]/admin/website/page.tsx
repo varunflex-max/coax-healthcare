@@ -26,10 +26,18 @@ function openingHoursToString(hours: Record<string, string>): string {
 function parseOpeningHoursString(str: string): Record<string, string> {
   const result: Record<string, string> = {};
   if (!str.trim()) return result;
-  for (const part of str.split("·")) {
-    const [day, ...timeParts] = part.split(":").map((s) => s.trim());
-    if (day && timeParts.length > 0) {
-      result[day] = timeParts.join(":").trim();
+  for (const rawPart of str.split("·")) {
+    const part = rawPart.trim();
+    if (!part) continue;
+    // Only split on a colon followed by whitespace (e.g. "Mon–Fri: 8:30 AM – 5:30 PM"),
+    // not colons inside clock times ("Mon–Fri 8:30 AM – 5:30 PM").
+    const sepIdx = part.search(/:\s+/);
+    if (sepIdx > 0) {
+      const day = part.slice(0, sepIdx).trim();
+      const time = part.slice(sepIdx + 1).trim();
+      if (day && time) result[day] = time;
+    } else {
+      result.Hours = part;
     }
   }
   return result;

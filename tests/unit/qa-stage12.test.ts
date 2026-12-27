@@ -96,6 +96,7 @@ describe("Stage 12 Security & Performance Verification", () => {
     const verifyRes = await ownerPost(
       new NextRequest("http://localhost:3000/api/onboarding/owner", {
         method: "POST",
+        headers: { origin: "http://localhost:3000" },
         body: JSON.stringify({
           action: "verify_payment",
           razorpayOrderId: "order_1",

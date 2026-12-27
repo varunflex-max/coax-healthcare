@@ -172,12 +172,14 @@ describe("Stage 11 QA — API Authentication & Validation Boundaries", () => {
       ownerPost(
         new NextRequest("http://localhost:3000/api/onboarding/owner", {
           method: "POST",
+          headers: { origin: "http://localhost:3000" },
           body: JSON.stringify({ action: "start_trial" }),
         }),
       ),
       staffPost(
         new NextRequest("http://localhost:3000/api/onboarding/staff", {
           method: "POST",
+          headers: { origin: "http://localhost:3000" },
           body: JSON.stringify({ code: "COAX-TEST-1234" }),
         }),
       ),
@@ -185,6 +187,7 @@ describe("Stage 11 QA — API Authentication & Validation Boundaries", () => {
       platformPatch(
         new NextRequest("http://localhost:3000/api/platform-admin/clinics", {
           method: "PATCH",
+          headers: { origin: "http://localhost:3000" },
           body: JSON.stringify({ clinicId: VALID_UUID, status: "suspended" }),
         }),
       ),
@@ -195,6 +198,7 @@ describe("Stage 11 QA — API Authentication & Validation Boundaries", () => {
       patientsPost(
         new NextRequest(`http://localhost:3000/api/clinics/${VALID_UUID}/patients`, {
           method: "POST",
+          headers: { origin: "http://localhost:3000" },
           body: JSON.stringify({ fullName: "Test Patient", phone: "1234567" }),
         }),
         ctxClinic,
@@ -210,6 +214,7 @@ describe("Stage 11 QA — API Authentication & Validation Boundaries", () => {
           `http://localhost:3000/api/clinics/${VALID_UUID}/clinical-visits`,
           {
             method: "POST",
+            headers: { origin: "http://localhost:3000" },
             body: JSON.stringify({
               patientId: VALID_UUID,
               soapSubjective: "S",
@@ -224,6 +229,7 @@ describe("Stage 11 QA — API Authentication & Validation Boundaries", () => {
       staffCodePost(
         new NextRequest(`http://localhost:3000/api/clinics/${VALID_UUID}/staff`, {
           method: "POST",
+          headers: { origin: "http://localhost:3000" },
           body: JSON.stringify({ boundRole: "dentist" }),
         }),
         ctxClinic,
@@ -231,13 +237,14 @@ describe("Stage 11 QA — API Authentication & Validation Boundaries", () => {
       staffCodeDelete(
         new NextRequest(
           `http://localhost:3000/api/clinics/${VALID_UUID}/staff?codeId=${VALID_UUID}`,
-          { method: "DELETE" },
+          { method: "DELETE", headers: { origin: "http://localhost:3000" } },
         ),
         ctxClinic,
       ),
       websitePatch(
         new NextRequest(`http://localhost:3000/api/clinics/${VALID_UUID}/website`, {
           method: "PATCH",
+          headers: { origin: "http://localhost:3000" },
           body: JSON.stringify({ heroTitle: "Updated Hero Title" }),
         }),
         ctxClinic,
@@ -245,6 +252,7 @@ describe("Stage 11 QA — API Authentication & Validation Boundaries", () => {
       treatmentPost(
         new NextRequest(`http://localhost:3000/api/clinics/${VALID_UUID}/website`, {
           method: "POST",
+          headers: { origin: "http://localhost:3000" },
           body: JSON.stringify({
             name: "Cleaning",
             durationMinutes: 30,
@@ -258,6 +266,7 @@ describe("Stage 11 QA — API Authentication & Validation Boundaries", () => {
           `http://localhost:3000/api/clinics/${VALID_UUID}/appointments/${VALID_UUID}`,
           {
             method: "PATCH",
+            headers: { origin: "http://localhost:3000" },
             body: JSON.stringify({ status: "confirmed" }),
           },
         ),
@@ -284,6 +293,7 @@ describe("Stage 11 QA — API Authentication & Validation Boundaries", () => {
       schedulesPost(
         new NextRequest(`http://localhost:3000/api/clinics/${VALID_UUID}/schedules`, {
           method: "POST",
+          headers: { origin: "http://localhost:3000" },
           body: JSON.stringify({
             requestType: "leave",
             startsAt: "2026-12-10T00:00:00Z",
@@ -295,6 +305,7 @@ describe("Stage 11 QA — API Authentication & Validation Boundaries", () => {
       schedulesPatch(
         new NextRequest(`http://localhost:3000/api/clinics/${VALID_UUID}/schedules`, {
           method: "PATCH",
+          headers: { origin: "http://localhost:3000" },
           body: JSON.stringify({ requestId: VALID_UUID, status: "approved" }),
         }),
         ctxClinic,
@@ -306,6 +317,7 @@ describe("Stage 11 QA — API Authentication & Validation Boundaries", () => {
       portalPatch(
         new NextRequest(`http://localhost:3000/api/clinics/${VALID_UUID}/portal`, {
           method: "PATCH",
+          headers: { origin: "http://localhost:3000" },
           body: JSON.stringify({ appointmentId: VALID_UUID, action: "cancel" }),
         }),
         ctxClinic,
@@ -343,6 +355,7 @@ describe("Stage 11 QA — API Authentication & Validation Boundaries", () => {
     const invalidBooking = await bookingsPost(
       new NextRequest(`http://localhost:3000/api/clinics/${VALID_UUID}/bookings`, {
         method: "POST",
+        headers: { origin: "http://localhost:3000" },
         body: JSON.stringify({ fullName: "A" }),
       }),
       { params: Promise.resolve({ clinicId: VALID_UUID }) },

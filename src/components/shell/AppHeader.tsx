@@ -3,68 +3,46 @@ import Link from "next/link";
 export function AppHeader() {
   return (
     <header className="coax-layer-chrome sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
-      <div className="coax-glass coax-pill-nav mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full border border-coax-border/90 px-3 pl-4 sm:h-15 sm:px-4 sm:pl-5">
+      <div className="coax-glass coax-pill-nav coax-header-glass mx-auto flex h-12 max-w-6xl items-center justify-between gap-3 rounded-full border px-3 pl-5 sm:h-13 sm:px-4 sm:pl-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 rounded-full text-sm font-bold tracking-tight text-coax-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary focus-visible:ring-offset-2 sm:text-base"
+          className="font-display inline-flex items-center rounded-full text-lg font-bold tracking-[-0.04em] text-[#0c1614] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary focus-visible:ring-offset-2 sm:text-xl"
         >
-          <span
-            aria-hidden="true"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-coax-primary text-white shadow-xs transition-transform duration-200 hover:scale-105"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </span>
-          <span className="font-display flex items-baseline gap-1 text-base font-bold tracking-tight">
-            COAX
-            <span className="font-editorial text-lg font-normal italic text-coax-primary">
-              v1
-            </span>
-          </span>
+          COAX
         </Link>
 
-        {/* Centered floating pill links inspired by calm healthcare reference */}
+        {/* Translucent floating pill links matching live site */}
         <nav
           aria-label="Section navigation"
-          className="hidden items-center gap-1 rounded-full bg-coax-bg/80 p-1 lg:flex"
+          className="hidden items-center gap-1 rounded-full border border-white/40 bg-white/15 p-1 lg:flex"
         >
           <Link
             href="/#capabilities-heading"
-            className="rounded-full px-3.5 py-1.5 text-xs font-medium text-coax-muted transition-colors hover:bg-coax-surface hover:text-coax-text"
+            className="font-display rounded-full px-3.5 py-1 text-xs font-medium text-[#0c1614] transition-colors hover:bg-white/45"
           >
             Features
           </Link>
           <Link
             href="/#workflow-heading"
-            className="rounded-full px-3.5 py-1.5 text-xs font-medium text-coax-muted transition-colors hover:bg-coax-surface hover:text-coax-text"
+            className="font-display rounded-full px-3.5 py-1 text-xs font-medium text-[#0c1614] transition-colors hover:bg-white/45"
           >
             Workflow
           </Link>
           <Link
             href="/#pricing"
-            className="rounded-full px-3.5 py-1.5 text-xs font-medium text-coax-muted transition-colors hover:bg-coax-surface hover:text-coax-text"
+            className="font-display rounded-full px-3.5 py-1 text-xs font-medium text-[#0c1614] transition-colors hover:bg-white/45"
           >
             Pricing
           </Link>
           <Link
             href="/onboarding/staff"
-            className="rounded-full px-3.5 py-1.5 text-xs font-medium text-coax-muted transition-colors hover:bg-coax-surface hover:text-coax-text"
+            className="font-display rounded-full px-3.5 py-1 text-xs font-medium text-[#0c1614] transition-colors hover:bg-white/45"
           >
             Staff Join
           </Link>
           <Link
             href="/settings/security"
-            className="rounded-full px-3.5 py-1.5 text-xs font-medium text-coax-muted transition-colors hover:bg-coax-surface hover:text-coax-text"
+            className="font-display rounded-full px-3.5 py-1 text-xs font-medium text-[#0c1614] transition-colors hover:bg-white/45"
           >
             Security
           </Link>
@@ -72,42 +50,19 @@ export function AppHeader() {
 
         <nav
           aria-label="Account navigation"
-          className="flex items-center gap-1.5 sm:gap-2"
+          className="flex items-center gap-2"
         >
           <Link
             href="/onboarding/staff"
-            className="hidden min-h-11 items-center rounded-full px-3 text-xs font-medium text-coax-muted transition-colors hover:bg-coax-bg hover:text-coax-text sm:inline-flex lg:hidden sm:min-h-9"
+            className="font-display hidden min-h-11 items-center rounded-full px-3 text-xs font-medium text-[#0c1614] transition-colors hover:bg-white/40 sm:inline-flex lg:hidden sm:min-h-9"
           >
             Staff Join
           </Link>
           <Link
             href="/onboarding/owner"
-            className="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold text-coax-text transition-colors hover:bg-coax-bg sm:min-h-9 sm:px-3.5 sm:text-sm"
+            className="font-display inline-flex min-h-11 items-center justify-center rounded-full bg-coax-primary px-5 text-xs font-semibold text-white shadow-xs transition-[background-color,box-shadow,transform] duration-150 hover:bg-coax-primary-hover hover:shadow-md active:scale-[0.97] sm:min-h-9 sm:text-sm"
           >
             Sign in
-          </Link>
-          <Link
-            href="/onboarding/owner"
-            className="coax-arrow-nudge inline-flex min-h-11 items-center gap-1.5 rounded-full bg-coax-primary py-1 pr-1.5 pl-4 text-xs font-semibold text-white shadow-xs transition-[background-color,box-shadow,transform] duration-150 hover:bg-coax-primary-hover hover:shadow-md active:scale-[0.97] sm:min-h-9 sm:text-sm"
-          >
-            <span>Start trial</span>
-            <span
-              aria-hidden="true"
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-white/18 sm:h-6 sm:w-6"
-            >
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M7 17L17 7M8 7h9v9" />
-              </svg>
-            </span>
           </Link>
         </nav>
       </div>

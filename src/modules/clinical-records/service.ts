@@ -79,7 +79,7 @@ export async function listPatientClinicalVisits(
 
   const total = count ?? 0;
 
-  await recordClinicAuditEvent(supabase, {
+  await recordClinicAuditEvent({
     clinicId,
     actorUserId: ctx.user.id,
     action: "clinical_visits.viewed",
@@ -171,7 +171,7 @@ export async function createManualClinicalVisit(
     throw new AppError("INTERNAL_ERROR", "Unable to save clinical visit.");
   }
 
-  await recordClinicAuditEvent(supabase, {
+  await recordClinicAuditEvent({
     clinicId,
     actorUserId: ctx.user.id,
     action: "clinical_visit.created",
@@ -283,7 +283,7 @@ export async function updateManualClinicalVisit(
     );
   }
 
-  await recordClinicAuditEvent(supabase, {
+  await recordClinicAuditEvent({
     clinicId,
     actorUserId: ctx.user.id,
     action: "clinical_visit.updated",

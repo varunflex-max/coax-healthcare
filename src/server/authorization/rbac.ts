@@ -65,13 +65,23 @@ export async function fetchSubscriptionLockReason(
   subscriptionId: string,
 ): Promise<SubscriptionLockReason | null> {
   const admin = createSupabaseAdminClient();
-  const { data: sub } = await admin
+  const { data: sub, error } = await admin
     .from("subscriptions")
     .select("status, plan_type, trial_ends_at, current_period_end")
     .eq("id", subscriptionId)
     .maybeSingle();
 
-  if (!sub) return null;
+  if (error) {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Unable to verify clinic subscription status.",
+    );
+  }
+
+  // Fail closed: a missing subscription row must never be treated as entitled.
+  if (!sub) {
+    throw new AppError("LOCKED", "Clinic subscription could not be verified.");
+  }
 
   return detectSubscriptionLock({
     status: sub.status as string,
@@ -91,6 +101,27 @@ export async function requireClinicPermission(
 ): Promise<ClinicAuthContext> {
   const user = await requireAuthenticatedUser();
   const supabase = await createSupabaseServerClient();
+
+  if (typeof supabase.auth.mfa?.getAuthenticatorAssuranceLevel !== "function") {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Unable to verify multi-factor authentication status.",
+    );
+  }
+  const { data: aal, error: aalError } =
+    await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aalError || !aal) {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Unable to verify multi-factor authentication status.",
+    );
+  }
+  if (aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+    throw new AppError(
+      "FORBIDDEN",
+      "Complete two-factor authentication (MFA) to access clinic resources.",
+    );
+  }
 
   const { data: clinic, error: clinicError } = await supabase
     .from("clinics")
@@ -153,6 +184,27 @@ export async function requireClinicPermission(
 export async function requirePlatformAdmin(): Promise<AuthenticatedUser> {
   const user = await requireAuthenticatedUser();
   const supabase = await createSupabaseServerClient();
+
+  if (typeof supabase.auth.mfa?.getAuthenticatorAssuranceLevel !== "function") {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Unable to verify multi-factor authentication status.",
+    );
+  }
+  const { data: aal, error: aalError } =
+    await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aalError || !aal) {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Unable to verify multi-factor authentication status.",
+    );
+  }
+  if (aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+    throw new AppError(
+      "FORBIDDEN",
+      "Complete two-factor authentication (MFA) to access Platform Admin.",
+    );
+  }
 
   const { data: profile, error } = await supabase
     .from("profiles")

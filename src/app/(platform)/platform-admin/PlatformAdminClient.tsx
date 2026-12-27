@@ -164,7 +164,7 @@ export function PlatformAdminClient({
         </div>
       </header>
 
-      <main className="animate-coax-fade-up mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-coax-primary">
             Operator Console

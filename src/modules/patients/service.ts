@@ -130,7 +130,7 @@ export async function createClinicPatient(clinicId: string, input: unknown) {
     throw new AppError("INTERNAL_ERROR", "Unable to create patient.");
   }
 
-  await recordClinicAuditEvent(supabase, {
+  await recordClinicAuditEvent({
     clinicId,
     actorUserId: ctx.user.id,
     action: "patient.created",
@@ -245,7 +245,7 @@ export async function updateClinicPatient(
     );
   }
 
-  await recordClinicAuditEvent(supabase, {
+  await recordClinicAuditEvent({
     clinicId,
     actorUserId: ctx.user.id,
     action: "patient.updated",

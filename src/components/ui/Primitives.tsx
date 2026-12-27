@@ -19,12 +19,12 @@ export function Card({
 }) {
   return (
     <section
-      className={`coax-glass-panel rounded-2xl border border-coax-border p-5 sm:p-6 ${
+      className={`coax-glass-card rounded-2xl border p-4 sm:p-5 ${
         interactive ? "coax-card-interactive" : ""
       } ${className}`}
     >
       {(title || description || actions) && (
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             {title && (
               <h2
@@ -71,7 +71,7 @@ export function PageHeader({
             {eyebrow}
           </p>
         )}
-        <h1 className="font-display mt-0.5 text-2xl font-semibold tracking-[-0.02em] text-coax-text sm:text-[2rem]">
+        <h1 className="mt-0.5 text-2xl font-bold tracking-[-0.02em] text-coax-text sm:text-[1.75rem] sm:leading-tight">
           {title}
         </h1>
         {description && (
@@ -145,32 +145,28 @@ export function Alert({
       <>
         <circle cx="12" cy="12" r="9" />
         <path d="M12 16v-4M12 8h.01" />
-      </>
-    ),
+      </>),
     success: (
       <>
         <circle cx="12" cy="12" r="9" />
         <path d="M8.5 12.5l2.5 2.5 4.5-5" />
-      </>
-    ),
+      </>),
     warning: (
       <>
         <path d="M12 3L2 20h20L12 3z" />
         <path d="M12 9v4M12 16.5h.01" />
-      </>
-    ),
+      </>),
     danger: (
       <>
         <circle cx="12" cy="12" r="9" />
         <path d="M12 8v4M12 16h.01" />
-      </>
-    ),
+      </>),
   }[tone];
 
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
-      className={`animate-coax-fade-in flex items-start gap-3 rounded-2xl border p-4 text-sm ${styles}`}
+      className={`flex items-start gap-3 rounded-2xl border p-4 text-sm ${styles}`}
     >
       <svg
         aria-hidden="true"
@@ -204,7 +200,7 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="animate-coax-fade-in flex flex-col items-center justify-center rounded-2xl border border-dashed border-coax-border-strong bg-coax-surface px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-coax-border-strong bg-coax-surface px-6 py-12 text-center">
       <div
         aria-hidden="true"
         className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-coax-primary-tint text-coax-primary ring-4 ring-coax-primary/5"

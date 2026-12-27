@@ -146,7 +146,7 @@ export async function updateClinicWebsiteConfig(
     throw new AppError("INTERNAL_ERROR", "Unable to update website config.");
   }
 
-  await recordClinicAuditEvent(supabase, {
+  await recordClinicAuditEvent({
     clinicId,
     actorUserId: ctx.user.id,
     action: "website.updated",
@@ -187,7 +187,7 @@ export async function upsertClinicTreatment(clinicId: string, input: unknown) {
     throw new AppError("INTERNAL_ERROR", "Unable to save treatment.");
   }
 
-  await recordClinicAuditEvent(supabase, {
+  await recordClinicAuditEvent({
     clinicId,
     actorUserId: ctx.user.id,
     action: parsed.id ? "treatment.updated" : "treatment.created",

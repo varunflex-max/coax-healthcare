@@ -171,7 +171,7 @@ export async function registerOwnerClinic(input: unknown) {
     );
   }
 
-  await recordClinicAuditEvent(supabase, {
+  await recordClinicAuditEvent({
     clinicId: clinic.id,
     actorUserId: user.id,
     action: "clinic.created",
