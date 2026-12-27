@@ -18,10 +18,10 @@ function FieldWrapper({
   children,
 }: FieldWrapperProps) {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1">
       <label
         htmlFor={id}
-        className="block text-[13px] font-medium text-coax-text"
+        className="block text-xs font-medium text-coax-text"
       >
         {label}
         {required && <span className="ml-0.5 text-coax-danger">*</span>}
@@ -38,7 +38,7 @@ function FieldWrapper({
 }
 
 const CONTROL_BASE =
-  "w-full rounded-lg border bg-white text-sm text-coax-text placeholder:text-coax-subtle shadow-2xs transition-[border-color,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:border-coax-border-strong hover:bg-white focus:bg-white focus:border-coax-primary focus:outline-none focus:ring-2 focus:ring-coax-primary/16 disabled:bg-coax-disabled disabled:text-coax-subtle";
+  "coax-glass-control w-full rounded-xl border text-[13px] text-coax-text placeholder:text-coax-subtle hover:border-coax-border-strong focus:border-coax-primary focus:outline-none focus:ring-2 focus:ring-coax-primary/14 disabled:bg-coax-disabled disabled:text-coax-subtle";
 
 export interface InputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -70,7 +70,7 @@ export function Input({
         required={required}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`h-11 sm:h-10 px-3.5 ${CONTROL_BASE} ${
+        className={`h-10 sm:h-8.5 px-3 ${CONTROL_BASE} ${
           error ? "border-coax-danger focus:border-coax-danger focus:ring-coax-danger/20" : "border-coax-border-input"
         } ${className}`}
         {...props}
@@ -109,7 +109,7 @@ export function Textarea({
         required={required}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`min-h-[100px] p-3.5 ${CONTROL_BASE} ${
+        className={`min-h-[76px] p-2.5 ${CONTROL_BASE} ${
           error ? "border-coax-danger focus:border-coax-danger focus:ring-coax-danger/20" : "border-coax-border-input"
         } ${className}`}
         {...props}
@@ -150,7 +150,7 @@ export function Select({
         required={required}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`h-11 sm:h-10 px-3.5 ${CONTROL_BASE} ${
+        className={`h-10 sm:h-8.5 px-3 ${CONTROL_BASE} ${
           error ? "border-coax-danger focus:border-coax-danger focus:ring-coax-danger/20" : "border-coax-border-input"
         } ${className}`}
         {...props}

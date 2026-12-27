@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input, Select } from "@/components/ui/FormControls";
 import { Alert, Card, EmptyState, StatusBadge } from "@/components/ui/Primitives";
+import { CoaxLogo } from "@/components/shared/CoaxLogo";
 import type { PlatformClinicRow } from "@/modules/contracts";
 
 export function PlatformAdminClient({
@@ -138,21 +139,17 @@ export function PlatformAdminClient({
   ).length;
 
   return (
-    <div className="min-h-screen bg-coax-bg">
+    <div className="coax-page-backdrop min-h-screen">
       <header className="coax-glass sticky top-0 z-30 border-b border-coax-border/80">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-coax-text">
-              <span
-                aria-hidden="true"
-                className="flex h-8 w-8 items-center justify-center rounded-xl bg-coax-primary text-white shadow-xs"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-              </span>
-              COAX
-            </span>
+            <Link
+              href="/"
+              aria-label="COAX Home"
+              className="inline-flex items-center rounded-lg py-1 transition-opacity duration-200 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary"
+            >
+              <CoaxLogo variant="dark" size="sm" priority />
+            </Link>
             <StatusBadge label="Platform Admin" tone="info" />
           </div>
           <Link
@@ -164,12 +161,12 @@ export function PlatformAdminClient({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+      <main className="animate-coax-fade-up mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-coax-primary">
             Operator Console
           </p>
-          <h1 className="font-display mt-1 text-2xl font-semibold tracking-[-0.02em] text-coax-text sm:text-3xl">
+          <h1 className="font-display mt-1 text-3xl font-medium tracking-[-0.025em] text-coax-text sm:text-4xl">
             COAX Platform Administration
           </h1>
           <p className="mt-1 text-sm text-coax-muted">
@@ -181,37 +178,37 @@ export function PlatformAdminClient({
         {/* Non-clinical aggregate stats strip (zero patient or clinical data) */}
         <section
           aria-label="Platform clinic summary"
-          className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
-          <div className="rounded-2xl border border-coax-border bg-coax-surface p-4 coax-card-shadow">
+          <div className="coax-glass-card coax-card-interactive rounded-[28px] border p-5 sm:p-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-coax-subtle">
               Total Clinics
             </p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-coax-text">
+            <p className="font-display mt-2.5 text-3xl font-medium tabular-nums text-coax-text">
               {rows.length}
             </p>
           </div>
-          <div className="rounded-2xl border border-coax-border bg-coax-surface p-4 coax-card-shadow">
+          <div className="coax-glass-card coax-card-interactive rounded-[28px] border p-5 sm:p-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-coax-success">
               Active
             </p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-coax-text">
+            <p className="font-display mt-2.5 text-3xl font-medium tabular-nums text-coax-text">
               {activeCount}
             </p>
           </div>
-          <div className="rounded-2xl border border-coax-border bg-coax-surface p-4 coax-card-shadow">
+          <div className="coax-glass-card coax-card-interactive rounded-[28px] border p-5 sm:p-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-coax-warning">
               Locked / Pending Verify
             </p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-coax-text">
+            <p className="font-display mt-2.5 text-3xl font-medium tabular-nums text-coax-text">
               {lockedCount} <span className="text-sm font-medium text-coax-subtle">/ {pendingVerifyCount}</span>
             </p>
           </div>
-          <div className="rounded-2xl border border-coax-border bg-coax-surface p-4 coax-card-shadow">
+          <div className="coax-glass-card coax-card-interactive rounded-[28px] border p-5 sm:p-6">
             <p className="text-xs font-semibold uppercase tracking-wider text-coax-danger">
               Suspended
             </p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-coax-text">
+            <p className="font-display mt-2.5 text-3xl font-medium tabular-nums text-coax-text">
               {suspendedCount}
             </p>
           </div>
@@ -261,7 +258,7 @@ export function PlatformAdminClient({
                 {filtered.map((row) => (
                   <div
                     key={row.id}
-                    className="space-y-3 rounded-lg border border-coax-border bg-coax-bg p-4"
+                    className="space-y-3 rounded-2xl border border-coax-border bg-coax-bg/60 p-4"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>

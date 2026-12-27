@@ -172,14 +172,17 @@ export default function AccountSecurityPage() {
   );
 
   return (
-    <div className="min-h-screen bg-coax-bg">
+    <div className="coax-page-backdrop min-h-screen">
       <AppHeader />
-      <main className="mx-auto max-w-3xl space-y-6 px-6 py-10">
+      <main className="animate-coax-fade-up mx-auto max-w-3xl space-y-6 px-4 pt-24 pb-12 sm:px-6 sm:pt-28 sm:pb-14">
         <div>
-          <h1 className="text-2xl font-bold text-coax-text">
+          <p className="text-xs font-semibold uppercase tracking-wider text-coax-primary">
+            Security &amp; MFA
+          </p>
+          <h1 className="font-display mt-1 text-3xl font-medium tracking-[-0.025em] text-coax-text sm:text-4xl">
             Account security
           </h1>
-          <p className="mt-1 text-sm text-coax-muted">
+          <p className="mt-1.5 text-sm text-coax-muted">
             Manage multi-factor authentication (MFA) and sensitive-action
             verification for your COAX account.
           </p>
@@ -196,13 +199,13 @@ export default function AccountSecurityPage() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 href="/onboarding/owner"
-                className="inline-flex h-11 items-center rounded-md bg-coax-primary px-4 text-sm font-medium text-white hover:bg-coax-primary-hover"
+                className="coax-glass-btn inline-flex h-11 items-center rounded-full bg-coax-primary px-5 text-sm font-medium text-white hover:bg-coax-primary-hover"
               >
                 Sign in
               </Link>
               <Link
                 href="/onboarding/staff"
-                className="inline-flex h-11 items-center rounded-md border border-coax-border-input bg-coax-surface px-4 text-sm font-medium text-coax-text hover:bg-coax-bg"
+                className="coax-glass-btn coax-glass-control inline-flex h-11 items-center rounded-full border border-white/80 px-5 text-sm font-medium text-coax-text"
               >
                 Staff sign in
               </Link>
@@ -344,7 +347,7 @@ export default function AccountSecurityPage() {
               )}
 
               {setup && (
-                <div className="mt-5 space-y-4 rounded-lg border border-coax-border bg-coax-bg p-4">
+                <div className="mt-5 space-y-4 rounded-2xl border border-coax-border bg-coax-bg/60 p-5">
                   <p className="text-sm text-coax-text">
                     Scan this QR code with your authenticator app, or enter the
                     setup key manually, then enter the 6-digit code below.

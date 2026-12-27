@@ -11,7 +11,8 @@ import { Button } from "./Button";
  * - Tab is trapped inside it, because `aria-modal` promises the rest of the
  *   page is inert,
  * - focus returns to whatever opened it on close,
- * - Escape and a backdrop click both cancel.
+ * - Escape and a backdrop click both cancel,
+ * - smooth 240ms open / 180ms close animations before DOM unmount.
  */
 export function ConfirmDialog({
   open,
@@ -30,9 +31,29 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const [rendered, setRendered] = React.useState(open);
   const panelRef = React.useRef<HTMLDivElement>(null);
   const cancelRef = React.useRef<HTMLButtonElement>(null);
   const restoreFocusRef = React.useRef<HTMLElement | null>(null);
+
+  React.useEffect(() => {
+    if (open) {
+      setRendered(true);
+      return;
+    }
+    if (!rendered) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) {
+      setRendered(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => setRendered(false), 180);
+    return () => window.clearTimeout(timer);
+  }, [open, rendered]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -84,34 +105,40 @@ export function ConfirmDialog({
     };
   }, [open, onCancel, confirmVariant]);
 
-  if (!open) return null;
+  if (!rendered) return null;
+
+  const state = open ? "open" : "closed";
 
   return (
     <div
-      className="coax-scrim-blur animate-coax-fade-in fixed inset-0 z-50 flex items-center justify-center p-4"
+      data-state={state}
+      className={`coax-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-coax-overlay p-4 backdrop-blur-md ${
+        open ? "pointer-events-auto" : "pointer-events-none"
+      }`}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onCancel();
+        if (event.target === event.currentTarget && open) onCancel();
       }}
     >
       <div
         ref={panelRef}
+        data-state={state}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-desc"
         tabIndex={-1}
-        className="coax-glass-modal animate-coax-scale-in w-full max-w-md rounded-3xl border p-5 focus:outline-none sm:p-6"
+        className="coax-glass-modal coax-modal-panel w-full max-w-sm rounded-2xl border p-4 sm:p-5 focus:outline-none"
       >
         <h2
           id="confirm-dialog-title"
-          className="text-base font-semibold text-coax-text"
+          className="text-[15px] font-semibold text-coax-text"
         >
           {title}
         </h2>
-        <p id="confirm-dialog-desc" className="mt-2 text-sm text-coax-muted">
+        <p id="confirm-dialog-desc" className="mt-1.5 text-xs leading-relaxed text-coax-muted">
           {description}
         </p>
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+        <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button ref={cancelRef} variant="outline" onClick={onCancel}>
             Cancel
           </Button>

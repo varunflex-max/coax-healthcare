@@ -1,17 +1,17 @@
+import { CoaxLogo } from "@/components/shared/CoaxLogo";
+
 export default function Loading() {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-[55vh] flex-col items-center justify-center gap-3.5 p-6"
+      className="flex min-h-[55vh] flex-col items-center justify-center gap-5 p-6"
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-coax-primary-tint shadow-xs">
-        <span
-          aria-hidden="true"
-          className="h-5 w-5 animate-spin rounded-full border-2 border-coax-primary border-t-transparent"
-        />
+      <CoaxLogo variant="dark" size="md" priority className="animate-coax-fade-in" />
+      <div className="h-[2px] w-28 overflow-hidden rounded-full bg-coax-border">
+        <div className="h-full w-full origin-left animate-pulse rounded-full bg-coax-primary" />
       </div>
-      <p className="text-sm font-medium text-coax-muted">Loading COAX…</p>
+      <span className="sr-only">Loading COAX…</span>
     </div>
   );
 }

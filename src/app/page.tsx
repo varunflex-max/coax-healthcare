@@ -1,270 +1,333 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/shell/AppHeader";
-import { ScrollReveal } from "@/components/ui/Motion";
+import { SiteFooter } from "@/components/shell/SiteFooter";
+import { CorePlatformBento } from "@/components/motion/CorePlatformBento";
+import { FeatureChipStrip } from "@/components/motion/FeatureChipStrip";
+import { EditorialLine, HeroStage } from "@/components/motion/HeroStage";
+import { InteractivePreviewStage } from "@/components/motion/InteractivePreviewStage";
+import { PricingShowcase } from "@/components/motion/PricingShowcase";
+import { RbacShowcase } from "@/components/motion/RbacShowcase";
+import { ScrollFoldPanel } from "@/components/motion/ScrollFoldPanel";
+import { SpatialCard } from "@/components/motion/SpatialCard";
+import { WorkflowTimeline } from "@/components/motion/WorkflowTimeline";
 import {
-  CorePlatformGrid,
-  HeroWorkspacePreview,
-  InteractivePricingSection,
-  InteractiveRbacSection,
-  InteractiveWorkflowSection,
-} from "@/components/marketing/LandingShowcase";
+  AmbientTealWash,
+  ScrollReveal,
+} from "@/components/ui/Motion";
 
 export default function HomePage() {
   return (
     <div className="min-h-screen text-coax-text">
-      {/* Hero with Warm Cream Veil over architectural backdrop */}
-      <div className="coax-hero-backdrop relative overflow-x-clip border-b border-coax-border/25">
-        <AppHeader />
+      <AppHeader />
 
-        <main>
-          <section className="mx-auto max-w-6xl px-4 pt-12 pb-14 sm:px-6 sm:pt-16 sm:pb-20">
-            <div className="coax-homepage-enter mx-auto max-w-3xl text-center">
-              <h1 className="font-hero-display text-balance text-4xl font-bold leading-[1.06] tracking-[-0.034em] text-[#0b1311] sm:text-5xl lg:text-[3.75rem]">
-                Run your dental clinic from one{" "}
-                <span className="text-coax-primary">calm workspace.</span>
-              </h1>
+      <HeroStage>
+        <div className="coax-hero-expand-surface coax-hero-backdrop relative overflow-hidden">
+          <div aria-hidden="true" className="coax-hero-media" />
+          <div aria-hidden="true" className="coax-hero-veil" />
+          <div className="relative z-10">
+            <main>
+              {/* Split Editorial Hero: Interactive Product Stage Left, Reference Copy Right */}
+              <section className="mx-auto grid max-w-[1400px] items-stretch gap-8 px-4 pt-20 pb-12 sm:px-6 sm:pt-24 sm:pb-16 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,0.96fr)] lg:gap-10 lg:px-8 xl:gap-14">
+                <div className="coax-hero-parallax-copy mx-auto flex w-full flex-col items-center justify-center rounded-none py-2 text-center sm:py-4 lg:order-2 lg:mx-0 lg:items-end lg:justify-between lg:pt-20 lg:pb-1 lg:text-right xl:pt-24">
+                  <div className="max-w-[29rem] lg:ml-auto lg:rounded-2xl lg:bg-gradient-to-l lg:from-[#f6f1e8]/76 lg:via-[#f6f1e8]/50 lg:to-transparent lg:px-5 lg:py-4">
+                    <h1 className="font-sora w-full text-[2rem] font-extrabold leading-[1.03] tracking-[-0.04em] text-[#0b1311] sm:text-[2.5rem] lg:text-[2.35rem] xl:text-[2.7rem]">
+                      <EditorialLine delayMs={150}>
+                        <span>Your clinic.</span>
+                      </EditorialLine>
+                      <EditorialLine delayMs={220}>
+                        <span>One calm workspace.</span>
+                      </EditorialLine>
+                    </h1>
 
-              <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-coax-muted sm:text-base">
-                Online bookings, safety-first patient charts, SOAP clinical
-                notes, role-based staff access, and your public clinic website —
-                engineered for one practice or five, with strict tenant isolation.
+                    <p className="coax-layer-panel coax-delay-3 mt-4 font-sans text-[15.5px] font-medium leading-[1.45] tracking-[-0.005em] text-[#14201c] sm:text-[17px]">
+                      Everything your dental practice needs, in one place.
+                    </p>
+
+                    <p className="coax-layer-panel coax-delay-4 mt-2.5 font-sans text-[13.5px] font-normal leading-[1.6] tracking-[0.01em] text-[#24322e] sm:text-[14.5px]">
+                      Appointments, clinical records, SOAP notes and your clinic
+                      website — simplified.
+                    </p>
+                  </div>
+
+                  <div className="w-fit lg:mt-auto lg:ml-auto lg:pt-8">
+                    <div className="coax-layer-panel coax-delay-4 mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-7 lg:mt-0 lg:justify-end">
+                      <Link
+                        href="/onboarding/owner"
+                        className="coax-arrow-nudge coax-glass-btn coax-glass-btn-primary inline-flex h-11 items-center gap-2.5 rounded-full border border-white/25 bg-[#123530]/90 px-5 font-sans text-[13.5px] font-semibold tracking-[-0.01em] text-white backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_12px_28px_-10px_rgba(12,34,30,0.45)] hover:bg-[#123530] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary focus-visible:ring-offset-2"
+                      >
+                        <span>Start 7-day free trial</span>
+                        <svg
+                          aria-hidden="true"
+                          width="13"
+                          height="13"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M7 17L17 7M8 7h9v9" />
+                        </svg>
+                      </Link>
+                      <Link
+                        href="/site/brightsmile"
+                        className="coax-glass-btn inline-flex h-11 items-center justify-center rounded-full border border-white/75 bg-white/58 px-5 font-sans text-[13.5px] font-semibold tracking-[-0.01em] text-[#0b1311] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_24px_-12px_rgba(12,34,30,0.2)] hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary focus-visible:ring-offset-2"
+                      >
+                        View live clinic site
+                      </Link>
+                    </div>
+
+                    <div className="coax-layer-panel coax-delay-5 mt-3.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 font-sans text-xs font-medium text-[#1b2924]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <svg
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 text-coax-success"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M5 12l5 5L20 7" />
+                        </svg>
+                        No card required
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <svg
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 text-coax-success"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M5 12l5 5L20 7" />
+                        </svg>
+                        WCAG 2.2 AA
+                      </span>
+                      <Link
+                        href="/onboarding/staff"
+                        className="font-semibold text-coax-primary underline decoration-coax-primary/40 underline-offset-4 transition-colors duration-[600ms] hover:decoration-coax-primary"
+                      >
+                        Have a staff join code?
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Expanded Interactive Bento Product Stage */}
+                <div className="min-w-0 lg:order-1">
+                  <InteractivePreviewStage />
+                </div>
+              </section>
+            </main>
+          </div>
+        </div>
+      </HeroStage>
+
+      {/* Interactive Feature Chips placed directly above Built for clinics */}
+      <FeatureChipStrip />
+
+      {/* Editorial Statement — Compact Reversible 3D Scroll-Folding sage-cream panel */}
+      <section className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12 lg:px-8">
+        <ScrollFoldPanel maxDeg={5} depthPx={16}>
+          <div className="grid gap-4 rounded-2xl border border-[#d5cbb9]/80 bg-gradient-to-br from-[#f6efe3]/92 via-[#ede4d4]/86 to-[#dee5df]/90 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_12px_30px_-18px_rgba(18,53,48,0.18)] backdrop-blur-sm sm:gap-6 sm:p-7 md:grid-cols-[12rem_minmax(0,1fr)] md:items-start lg:p-8">
+            <h2 className="font-sans text-lg font-bold leading-snug tracking-[-0.02em] text-[#0e2e29] sm:text-xl">
+              Built for clinics
+            </h2>
+            <div className="max-w-3xl space-y-1.5">
+              <p className="font-sans text-[1.25rem] font-medium leading-[1.24] tracking-[-0.02em] text-[#0b1311] sm:text-[1.55rem] lg:text-[1.75rem]">
+                No sticky notes. No double-booked chairs.
               </p>
-
-              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                <Link
-                  href="/onboarding/owner"
-                  className="inline-flex min-h-11 items-center justify-center rounded-full bg-coax-primary px-6 text-sm font-semibold text-white shadow-sm transition-[background-color,box-shadow,transform] duration-150 hover:bg-coax-primary-hover hover:shadow-md active:scale-[0.98]"
-                >
-                  Start 7-day free trial
-                </Link>
-                <Link
-                  href="/site/brightsmile"
-                  className="coax-glass-control inline-flex min-h-11 items-center justify-center rounded-full border px-6 text-sm font-semibold text-[#0b1311] transition-all duration-150 hover:bg-white active:scale-[0.98]"
-                >
-                  View example site
-                </Link>
-              </div>
+              <p className="font-sans text-[1.25rem] font-normal leading-[1.24] tracking-[-0.02em] text-[#143a34] sm:text-[1.55rem] lg:text-[1.75rem]">
+                One steady screen for bookings, safety alerts, and clinical
+                notes.
+              </p>
             </div>
+          </div>
+        </ScrollFoldPanel>
+      </section>
 
-            {/* Full-width interactive workspace preview */}
-            <HeroWorkspacePreview />
-          </section>
-        </main>
-      </div>
-
-      {/* Built for clinics strip + 2x2 dark forest bento */}
+      {/* Core Platform — Compact Creamy Band + Glassmorphic Bento Grid */}
       <section
         aria-labelledby="capabilities-heading"
-        className="coax-atmosphere-panel border-b border-coax-border/20"
+        className="coax-cream-band border-y border-coax-border/70"
       >
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 py-11 sm:px-6 sm:py-14 lg:px-8">
           <ScrollReveal>
-            <div className="coax-glass-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border px-6 py-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-coax-primary">
-                Built for clinics
-              </p>
-              <p className="max-w-2xl text-sm text-coax-muted">
-                Safety &amp; clarity first — online bookings, allergy-safe patient
-                records, and role-enforced clinical notes in one dependable platform.
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="max-w-2xl">
+                <p className="font-sans text-xs font-bold uppercase tracking-[0.08em] text-[#0c2c27]">
+                  Core platform
+                </p>
+                <h2
+                  id="capabilities-heading"
+                  className="font-sans mt-1 text-2xl font-medium leading-[1.15] tracking-[-0.025em] text-coax-text sm:text-[2rem]"
+                >
+                  Built for calm mornings.
+                </h2>
+              </div>
+              <p className="max-w-sm text-xs leading-relaxed text-coax-muted sm:text-[13px]">
+                Everything your team uses from check-in to signed note.
               </p>
             </div>
           </ScrollReveal>
 
-          <ScrollReveal>
-            <div className="mt-10 max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-coax-primary">
-                Core platform
-              </p>
-              <h2
-                id="capabilities-heading"
-                className="font-hero-display mt-2 text-balance text-3xl font-bold tracking-[-0.025em] text-coax-text sm:text-4xl"
-              >
-                Built for calm mornings.
-              </h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-coax-muted sm:text-base">
-                Purpose-built workflows for front desk coordinators, dentists,
-                and patients — without bloated enterprise clutter.
-              </p>
-            </div>
-          </ScrollReveal>
-
-          <CorePlatformGrid />
+          <CorePlatformBento />
         </div>
       </section>
 
-      {/* Workflow — interactive 4-step grid + bottom detail bar */}
-      <section
-        aria-labelledby="workflow-heading"
-        className="coax-cream-band border-b border-coax-border/20"
-      >
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+      {/* Compact Atmospheric Workflow Timeline */}
+      <section className="coax-atmosphere-panel border-b border-coax-border">
+        <div className="mx-auto max-w-6xl px-4 py-11 sm:px-6 sm:py-14 lg:px-8">
           <ScrollReveal>
-            <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-coax-primary">
-                  How it flows
+                <p className="text-xs font-medium tracking-wide text-coax-subtle">
+                  How a visit flows
                 </p>
                 <h2
                   id="workflow-heading"
-                  className="font-hero-display mt-2 text-3xl font-bold tracking-[-0.025em] text-coax-text sm:text-4xl"
+                  className="font-sans mt-1 text-2xl font-medium tracking-[-0.025em] text-coax-text sm:text-[1.85rem]"
                 >
                   Booking to signed note.
                 </h2>
               </div>
               <Link
                 href="/site/brightsmile/book"
-                className="coax-glass-control inline-flex min-h-11 items-center rounded-full border px-4 text-xs font-semibold text-coax-text transition-colors hover:bg-white sm:min-h-9"
+                className="coax-arrow-nudge coax-apple-badge coax-glass-btn inline-flex items-center gap-1.5 rounded-full border border-white/75 bg-white/45 px-3.5 py-1.5 font-display text-xs font-semibold text-coax-primary hover:bg-white/70"
               >
-                Try the booking flow
+                <span>Try the booking flow</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M7 17L17 7M8 7h9v9" />
+                </svg>
               </Link>
             </div>
           </ScrollReveal>
 
-          <InteractiveWorkflowSection />
+          <WorkflowTimeline />
         </div>
       </section>
 
-      {/* RBAC — interactive dark forest panel + 3 glass role cards */}
-      <section className="coax-cream-band border-b border-coax-border/20">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-          <InteractiveRbacSection />
+      {/* Role-Based Access — Compact Split Bento */}
+      <section className="coax-cream-band border-b border-coax-border/70">
+        <div className="mx-auto max-w-6xl px-4 py-11 sm:px-6 sm:py-14 lg:px-8">
+          <RbacShowcase />
         </div>
       </section>
 
-      {/* Pricing with interactive clinic 1-5 selector */}
-      <section id="pricing" className="coax-pricing-backdrop border-b border-coax-border/20">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+      {/* Pricing — Compact High-Contrast Subscription Cards + Terms */}
+      <section
+        id="pricing"
+        aria-labelledby="pricing-heading"
+        className="coax-pricing-backdrop relative overflow-hidden border-b border-coax-border"
+      >
+        <AmbientTealWash variant="section" />
+        <div className="relative z-10 mx-auto max-w-6xl px-4 py-11 sm:px-6 sm:py-14 lg:px-8">
           <ScrollReveal>
-            <div className="mx-auto mb-8 max-w-2xl text-center">
-              <p className="text-xs font-semibold uppercase tracking-wider text-coax-primary">
-                Transparent pricing
+            <div className="mx-auto max-w-xl text-center">
+              <p className="text-xs font-medium tracking-wide text-coax-subtle">
+                Pricing
               </p>
-              <h2 className="font-hero-display mt-2 text-3xl font-bold tracking-[-0.025em] text-coax-text sm:text-4xl">
-                Simple plans that scale with your clinics.
+              <h2
+                id="pricing-heading"
+                className="font-sans mt-1 text-2xl font-medium tracking-[-0.025em] text-coax-text sm:text-[2.15rem]"
+              >
+                Simple plans in USD.
               </h2>
-              <p className="mt-2.5 text-sm text-coax-muted">
-                Start free for 7 days. Pick the number of clinics you operate to
-                preview exact monthly or 6-month pricing.
+              <p className="mt-1.5 text-xs text-coax-muted sm:text-[13px]">
+                Flat clinic pricing. No per-seat fees.
               </p>
             </div>
           </ScrollReveal>
 
-          <InteractivePricingSection />
-        </div>
-      </section>
+          <PricingShowcase />
 
-      {/* Bottom CTA banner */}
-      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-        <div className="coax-obsidian-panel relative overflow-hidden rounded-3xl border border-white/15 px-6 py-12 text-center shadow-[var(--coax-shadow-float)] sm:px-10 sm:py-14">
-          <h2 className="font-hero-display text-3xl font-bold tracking-[-0.025em] text-white sm:text-4xl">
-            Ready to streamline your practice?
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-white/80 sm:text-base">
-            Launch your branded clinic site, online booking queue, and role-scoped
-            clinical workspace in minutes.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/onboarding/owner"
-              className="inline-flex min-h-11 items-center justify-center rounded-full bg-white px-6 text-sm font-semibold text-[#123530] shadow-xs transition-colors hover:bg-white/90"
-            >
-              Start 7-day free trial
-            </Link>
-            <Link
-              href="/onboarding/staff"
-              className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/30 bg-white/10 px-6 text-sm font-semibold text-white transition-colors hover:bg-white/20"
-            >
-              Have a staff join code?
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Clean 3-column white footer */}
-      <footer className="border-t border-coax-border bg-coax-surface text-coax-text">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <div className="grid gap-8 sm:grid-cols-3">
-            <div>
-              <p className="font-display text-lg font-bold tracking-[-0.04em] text-coax-text">
-                COAX
-              </p>
-              <p className="mt-2 max-w-xs text-xs leading-relaxed text-coax-muted">
-                Multi-tenant dental clinic management SaaS built for clarity,
-                clinical safety, and calm daily operations.
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-coax-subtle">
-                Product
-              </p>
-              <ul className="mt-3 space-y-2 text-xs text-coax-muted">
-                <li>
-                  <Link href="/#capabilities-heading" className="hover:text-coax-text">
-                    Core Platform
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/#workflow-heading" className="hover:text-coax-text">
-                    Workflow
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/#pricing" className="hover:text-coax-text">
-                    Pricing
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/site/brightsmile" className="hover:text-coax-text">
-                    Example Clinic Site
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-coax-subtle">
-                Access &amp; Legal
-              </p>
-              <ul className="mt-3 space-y-2 text-xs text-coax-muted">
-                <li>
-                  <Link href="/onboarding/owner" className="hover:text-coax-text">
-                    Owner Sign In
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/onboarding/staff" className="hover:text-coax-text">
-                    Staff Join Code
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/settings/security" className="hover:text-coax-text">
-                    Security Settings
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/legal/terms" className="hover:text-coax-text">
+          {/* Terms & Conditions + Renewal Policies */}
+          <div className="coax-glass-panel mx-auto mt-6 max-w-4xl rounded-2xl border p-4 text-[11px] leading-relaxed text-[#24302d] sm:p-4.5">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <p className="font-display font-bold text-[#0b1311]">
+                  Renewal Policy
+                </p>
+                <p className="mt-0.5">
+                  Monthly subscriptions renew automatically each billing cycle
+                  until cancelled. 6-month plans renew manually with advance
+                  reminders before expiry.
+                </p>
+              </div>
+              <div>
+                <p className="font-display font-bold text-[#0b1311]">
+                  Terms &amp; Payment Security
+                </p>
+                <p className="mt-0.5">
+                  Payments are processed securely by Razorpay; COAX never stores
+                  card numbers. Read our{" "}
+                  <Link href="/legal/terms" className="font-semibold text-coax-primary underline underline-offset-2">
                     Terms of Service
                   </Link>
-                </li>
-                <li>
-                  <Link href="/legal/privacy" className="hover:text-coax-text">
+                  ,{" "}
+                  <Link href="/legal/privacy" className="font-semibold text-coax-primary underline underline-offset-2">
                     Privacy Policy
                   </Link>
-                </li>
-                <li>
-                  <Link href="/legal/cookies" className="hover:text-coax-text">
-                    Cookie Notice
+                  , and{" "}
+                  <Link href="/legal/cookies" className="font-semibold text-coax-primary underline underline-offset-2">
+                    Cookie Policy
                   </Link>
-                </li>
-              </ul>
+                  .
+                </p>
+              </div>
             </div>
           </div>
-
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-coax-border/25 pt-6 text-[11px] text-coax-subtle">
-            <span className="font-semibold tracking-wider">BY – VARUN VERMA</span>
-            <span>All clinic data is isolated per tenant.</span>
-          </div>
         </div>
-      </footer>
+      </section>
+
+      {/* Bottom CTA — Compact Floating Glass Stage with reversible scroll fold */}
+      <section className="coax-cream-band px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+        <div className="mx-auto max-w-6xl">
+          <ScrollFoldPanel maxDeg={5} hinge="top" depthPx={16}>
+            <SpatialCard
+              className="coax-obsidian-panel coax-pop-depth relative overflow-hidden rounded-3xl border border-white/20 px-5 py-10 text-center sm:px-10 sm:py-12"
+            >
+              <AmbientTealWash variant="section" />
+              <div className="relative z-10">
+                <p className="text-xs font-medium tracking-wide text-[#c8dcd4]">
+                  Get started
+                </p>
+                <h2 className="font-sans mt-2 text-2xl font-medium tracking-[-0.025em] text-white sm:text-[2.15rem]">
+                  Ready to calm your clinic?
+                </h2>
+                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-white/85 sm:text-sm">
+                  Launch your clinic site, invite staff, and take bookings today.
+                </p>
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                  <Link
+                    href="/onboarding/owner"
+                    className="coax-arrow-nudge coax-glass-btn coax-glass-btn-primary inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 font-display text-[13px] font-bold text-[#0b1311] shadow-[inset_0_1px_0_rgba(255,255,255,0.98),0_14px_28px_-10px_rgba(0,0,0,0.4)] hover:bg-[#f3ede0]"
+                  >
+                    <span>Create your clinic account</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12h14M13 5l7 7-7 7" />
+                    </svg>
+                  </Link>
+                  <Link
+                    href="/site/brightsmile"
+                    className="coax-apple-badge coax-glass-btn coax-smooth-pop inline-flex h-10 items-center rounded-full border border-white/35 bg-white/10 px-5 font-display text-[13px] font-semibold text-white hover:bg-white/20"
+                  >
+                    Explore example site
+                  </Link>
+                </div>
+              </div>
+            </SpatialCard>
+          </ScrollFoldPanel>
+        </div>
+      </section>
+
+      <SiteFooter />
     </div>
   );
 }

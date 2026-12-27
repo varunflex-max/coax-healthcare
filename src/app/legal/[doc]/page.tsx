@@ -45,9 +45,9 @@ export default async function LegalDocumentPage({
   const document = getLegalDocument(doc);
 
   return (
-    <div className="min-h-screen bg-coax-bg text-coax-text">
+    <div className="coax-page-backdrop min-h-screen text-coax-text">
       <AppHeader />
-      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+      <main className="mx-auto max-w-3xl px-4 pt-24 pb-12 sm:px-6 sm:pt-28 sm:pb-14">
         <nav aria-label="Legal documents" className="mb-8 flex flex-wrap gap-2">
           {LEGAL_NAV.map((item) => {
             const active = item.key === doc;
@@ -68,11 +68,11 @@ export default async function LegalDocumentPage({
           })}
         </nav>
 
-        <div className="animate-coax-fade-up public">
+        <div className="animate-coax-fade-up">
           <p className="text-xs font-semibold uppercase tracking-wider text-coax-primary">
             Legal · Version {document.version} · Effective {document.effectiveDate}
           </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-coax-text sm:text-4xl">
+          <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.025em] text-coax-text sm:text-4xl">
             {document.title}
           </h1>
           <p className="mt-2.5 text-sm leading-relaxed text-coax-muted sm:text-base">
@@ -80,7 +80,7 @@ export default async function LegalDocumentPage({
           </p>
         </div>
 
-        <article className="mt-8 space-y-6 rounded-2xl border border-coax-border bg-coax-surface p-6 coax-card-shadow sm:p-8">
+        <article className="coax-glass-panel mt-8 space-y-6 rounded-[28px] border p-6 sm:p-9">
           {document.sections.map((section) => (
             <section
               key={section.heading}

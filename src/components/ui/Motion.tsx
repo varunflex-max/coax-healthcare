@@ -5,20 +5,17 @@ import * as React from "react";
 /**
  * ScrollReveal — GPU-composited (transform + opacity) viewport reveal.
  * Renders content immediately for users with `prefers-reduced-motion: reduce`.
- * Layer delays are adaptive: dashboard (shorter), public pages (moderate), homepage (limited).
  */
 export function ScrollReveal({
   children,
   delayMs = 0,
   layer = 2,
   className = "",
-  context = "dashboard", // "dashboard" | "public" | "homepage"
 }: {
   children: React.ReactNode;
   delayMs?: number;
   layer?: 1 | 2 | 3;
   className?: string;
-  context?: "dashboard" | "public" | "homepage";
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [visible, setVisible] = React.useState(false);
@@ -46,24 +43,14 @@ export function ScrollReveal({
           }
         }
       },
-      { threshold: 0.1, rootMargin: "0px 0px -28px 0px" },
+      { threshold: 0.15, rootMargin: "0px 0px -24px 0px" },
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  // Adaptive layer delays based on context
-  const contextDelay: Record<
-    "dashboard" | "public" | "homepage",
-    number
-  > = {
-    dashboard: layer === 1 ? 0 : layer === 2 ? 30 : 50,
-    public: layer === 1 ? 0 : layer === 2 ? 50 : 80,
-    homepage: layer === 1 ? 0 : layer === 2 ? 20 : 30,
-  };
-
-  const layerDelay = contextDelay[context];
+  const layerDelay = layer === 1 ? 0 : layer === 2 ? 80 : 160;
   const totalDelay = delayMs + layerDelay;
 
   return (
@@ -72,6 +59,67 @@ export function ScrollReveal({
       data-visible={visible ? "true" : "false"}
       className={`coax-reveal ${className}`}
       style={totalDelay > 0 ? { transitionDelay: `${totalDelay}ms` } : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * DirectionalReveal — ICOMAT-inspired controlled clip-mask directional reveal.
+ * Adds variety across sections so the page never falls into repetitive fade-ups.
+ */
+export function DirectionalReveal({
+  children,
+  direction = "up",
+  delayMs = 0,
+  className = "",
+}: {
+  children: React.ReactNode;
+  direction?: "up" | "left" | "right";
+  delayMs?: number;
+  className?: string;
+}) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    if (
+      typeof window === "undefined" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !("IntersectionObserver" in window)
+    ) {
+      setVisible(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.disconnect();
+            break;
+          }
+        }
+      },
+      { threshold: 0.15, rootMargin: "0px 0px -24px 0px" },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      data-visible={visible ? "true" : "false"}
+      data-direction={direction}
+      className={`coax-directional-reveal ${className}`}
+      style={delayMs > 0 ? { transitionDelay: `${delayMs}ms` } : undefined}
     >
       {children}
     </div>
@@ -113,22 +161,19 @@ export function AmbientTealWash({
 /**
  * AnimatedNumber — crisp tabular-nums count-up for dashboard KPI counters.
  * Honors `prefers-reduced-motion` by jumping straight to the target value.
- * Duration adaptive by context: dashboard (fast), public (moderate).
  */
 export function AnimatedNumber({
   value,
-  durationMs,
+  durationMs = 2100,
   prefix = "",
   suffix = "",
   className = "",
-  context = "dashboard", // "dashboard" | "public"
 }: {
   value: number;
   durationMs?: number;
   prefix?: string;
   suffix?: string;
   className?: string;
-  context?: "dashboard" | "public";
 }) {
   const [display, setDisplay] = React.useState(value);
   const prevRef = React.useRef(value);
@@ -150,18 +195,9 @@ export function AnimatedNumber({
     let rafId = 0;
     const startTime = performance.now();
 
-    // Adaptive durations
-    const durations = {
-      dashboard: 320,
-      public: 520,
-    };
-
-    const duration =
-      typeof durationMs === "number" ? durationMs : durations[context];
-
     function tick(now: number) {
       const elapsed = now - startTime;
-      const t = Math.min(1, elapsed / duration);
+      const t = Math.min(1, elapsed / durationMs);
       const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
       const next = Math.round(startValue + (target - startValue) * eased);
       setDisplay(next);
@@ -172,7 +208,7 @@ export function AnimatedNumber({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [value, durationMs, context]);
+  }, [value, durationMs]);
 
   return (
     <span className={`tabular-nums ${className}`}>
@@ -185,20 +221,17 @@ export function AnimatedNumber({
 
 /**
  * MotionProgressBar — GPU-scaled horizontal progress bar (`scaleX`).
- * Duration adaptive by context: dashboard (fast), public (moderate).
  */
 export function MotionProgressBar({
   percent,
   tone = "primary",
   className = "",
   label,
-  context = "dashboard", // "dashboard" | "public"
 }: {
   percent: number;
   tone?: "primary" | "success" | "warning" | "danger" | "info";
   className?: string;
   label?: string;
-  context?: "dashboard" | "public";
 }) {
   const clamped = Math.max(0, Math.min(100, percent));
   const colorClass = {
@@ -208,10 +241,6 @@ export function MotionProgressBar({
     danger: "bg-coax-danger",
     info: "bg-coax-info",
   }[tone];
-
-  // Static class map so Tailwind v4 always generates both transition durations
-  const durationClass =
-    context === "public" ? "duration-[600ms]" : "duration-[400ms]";
 
   return (
     <div
@@ -223,7 +252,7 @@ export function MotionProgressBar({
       className={`h-2 w-full overflow-hidden rounded-full bg-coax-surface-muted ${className}`}
     >
       <div
-        className={`h-full w-full origin-left rounded-full transition-transform ${durationClass} ease-[cubic-bezier(0.19,1,0.22,1)] motion-reduce:transition-none ${colorClass}`}
+        className={`h-full w-full origin-left rounded-full transition-transform duration-[2600ms] ease-[cubic-bezier(0.14,0.94,0.22,1)] motion-reduce:transition-none ${colorClass}`}
         style={{ transform: `scaleX(${clamped / 100})` }}
       />
     </div>

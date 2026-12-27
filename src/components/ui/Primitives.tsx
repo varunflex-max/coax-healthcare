@@ -19,28 +19,28 @@ export function Card({
 }) {
   return (
     <section
-      className={`coax-glass-card rounded-2xl border p-4 sm:p-5 ${
+      className={`coax-glass-panel rounded-2xl border p-4 sm:p-5 ${
         interactive ? "coax-card-interactive" : ""
       } ${className}`}
     >
       {(title || description || actions) && (
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-2.5">
           <div className="min-w-0">
             {title && (
               <h2
                 id={titleId}
-                className="text-base font-semibold tracking-tight text-coax-text"
+                className="font-display text-[15px] font-semibold tracking-[-0.015em] text-coax-text"
               >
                 {title}
               </h2>
             )}
             {description && (
-              <p className="mt-0.5 text-sm leading-relaxed text-coax-muted">
+              <p className="mt-0.5 text-xs leading-relaxed text-coax-muted">
                 {description}
               </p>
             )}
           </div>
-          {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+          {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
         </div>
       )}
       {children}
@@ -63,22 +63,22 @@ export function PageHeader({
 }) {
   return (
     <div
-      className={`flex flex-wrap items-end justify-between gap-4 ${className}`}
+      className={`flex flex-wrap items-end justify-between gap-3 ${className}`}
     >
       <div className="min-w-0">
         {eyebrow && (
-          <p className="text-xs font-semibold uppercase tracking-wider text-coax-primary">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-coax-primary">
             {eyebrow}
           </p>
         )}
-        <h1 className="mt-0.5 text-2xl font-bold tracking-[-0.02em] text-coax-text sm:text-[1.75rem] sm:leading-tight">
+        <h1 className="font-display mt-0.5 text-xl font-semibold tracking-[-0.02em] text-coax-text sm:text-2xl">
           {title}
         </h1>
         {description && (
-          <p className="mt-1 max-w-2xl text-sm text-coax-muted">{description}</p>
+          <p className="mt-0.5 max-w-2xl text-xs text-coax-muted sm:text-[13px]">{description}</p>
         )}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-1.5">{actions}</div>}
     </div>
   );
 }
@@ -116,7 +116,7 @@ export function StatusBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors ${TONE_CLASSES[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] transition-[color,background-color,border-color,box-shadow] duration-[400ms] ${TONE_CLASSES[tone]}`}
     >
       <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
       {label}
@@ -145,28 +145,32 @@ export function Alert({
       <>
         <circle cx="12" cy="12" r="9" />
         <path d="M12 16v-4M12 8h.01" />
-      </>),
+      </>
+    ),
     success: (
       <>
         <circle cx="12" cy="12" r="9" />
         <path d="M8.5 12.5l2.5 2.5 4.5-5" />
-      </>),
+      </>
+    ),
     warning: (
       <>
         <path d="M12 3L2 20h20L12 3z" />
         <path d="M12 9v4M12 16.5h.01" />
-      </>),
+      </>
+    ),
     danger: (
       <>
         <circle cx="12" cy="12" r="9" />
         <path d="M12 8v4M12 16h.01" />
-      </>),
+      </>
+    ),
   }[tone];
 
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
-      className={`flex items-start gap-3 rounded-2xl border p-4 text-sm ${styles}`}
+      className={`animate-coax-fade-in flex items-start gap-2.5 rounded-xl border p-3 text-[13px] shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] ${styles}`}
     >
       <svg
         aria-hidden="true"
@@ -200,14 +204,14 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-coax-border-strong bg-coax-surface px-6 py-12 text-center">
+    <div className="coax-glass-panel animate-coax-fade-in flex flex-col items-center justify-center rounded-2xl border border-dashed border-coax-border-strong px-5 py-8 text-center">
       <div
         aria-hidden="true"
-        className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-coax-primary-tint text-coax-primary ring-4 ring-coax-primary/5"
+        className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-xl bg-coax-primary-tint text-coax-primary ring-4 ring-coax-primary/5"
       >
         <svg
-          width="20"
-          height="20"
+          width="17"
+          height="17"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -219,11 +223,11 @@ export function EmptyState({
           <path d="M16 2v4M8 2v4M3 10h18" />
         </svg>
       </div>
-      <p className="text-sm font-semibold text-coax-text">{title}</p>
-      <p className="mt-1 max-w-md text-sm leading-relaxed text-coax-muted">
+      <p className="text-[13px] font-semibold text-coax-text">{title}</p>
+      <p className="mt-1 max-w-md text-xs leading-relaxed text-coax-muted">
         {description}
       </p>
-      {action && <div className="mt-5">{action}</div>}
+      {action && <div className="mt-3.5">{action}</div>}
     </div>
   );
 }

@@ -45,6 +45,7 @@ export default function ClinicBookingPage() {
   const [slotsLoading, setSlotsLoading] = React.useState(false);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
+  const submittingRef = React.useRef(false);
 
   const initialTreatment = searchParams.get("treatment") ?? "";
 
@@ -63,6 +64,7 @@ export default function ClinicBookingPage() {
   const [submittedType, setSubmittedType] = React.useState<
     "instant" | "approval" | null
   >(null);
+  const [bookStep, setBookStep] = React.useState<1 | 2 | 3>(1);
 
   React.useEffect(() => {
     if (!slug) return;
@@ -118,13 +120,15 @@ export default function ClinicBookingPage() {
       return;
     }
 
+    const controller = new AbortController();
     setSlotsLoading(true);
     fetch(
       `/api/clinics/${liveClinicId}/slots?date=${encodeURIComponent(preferredDate)}&treatmentId=${encodeURIComponent(treatmentId)}`,
-      { cache: "no-store" },
+      { cache: "no-store", signal: controller.signal },
     )
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok ? res.json().catch(() => null) : null))
       .then((json) => {
+        if (controller.signal.aborted) return;
         if (json?.ok && Array.isArray(json.data?.slots)) {
           setLiveSlots(json.data.slots);
           const first = json.data.slots[0] ?? null;
@@ -135,15 +139,21 @@ export default function ClinicBookingPage() {
           setSelectedLiveSlot(null);
         }
       })
-      .catch(() => {
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         setLiveSlots([]);
         setSelectedLiveSlot(null);
       })
-      .finally(() => setSlotsLoading(false));
+      .finally(() => {
+        if (!controller.signal.aborted) setSlotsLoading(false);
+      });
+
+    return () => controller.abort();
   }, [liveClinicId, preferredDate, treatmentId, selectedTreatment?.isInstantBookable]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submittingRef.current) return;
     setFieldErrors({});
     setSubmitError(null);
 
@@ -183,7 +193,10 @@ export default function ClinicBookingPage() {
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15_000);
     try {
       let startsAtIso: string;
       let assignedDentistId = liveDentists[0]?.id;
@@ -211,6 +224,7 @@ export default function ClinicBookingPage() {
       const res = await fetch(`/api/clinics/${liveClinicId}/bookings`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           treatmentId,
           dentistMembershipId: selectedTreatment.isInstantBookable
@@ -223,17 +237,28 @@ export default function ClinicBookingPage() {
           patientNotes: notes || undefined,
         }),
       });
-      const json = await res.json();
-      if (!json.ok) {
-        setSubmitError(json.error?.message ?? "Unable to submit booking.");
+      const json = await res.json().catch(() => null);
+      if (!json || !json.ok) {
+        setSubmitError(
+          json?.error?.message ??
+            "The booking server returned an unexpected response. Please try again.",
+        );
         return;
       }
       setSubmittedType(
         selectedTreatment.isInstantBookable ? "instant" : "approval",
       );
-    } catch {
-      setSubmitError("Network error while submitting booking. Please try again.");
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setSubmitError(
+          "The booking request timed out. Please check your connection and try again.",
+        );
+      } else {
+        setSubmitError("Network error while submitting booking. Please try again.");
+      }
     } finally {
+      clearTimeout(timer);
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
@@ -250,27 +275,27 @@ export default function ClinicBookingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-coax-bg">
+    <div className="coax-page-backdrop min-h-screen">
       <header className="coax-glass sticky top-0 z-30 border-b border-coax-border/80">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6">
           <Link
             href={`/site/${slug}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-coax-border bg-coax-surface px-3.5 text-xs font-semibold text-coax-primary shadow-2xs transition-colors hover:bg-coax-bg"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-coax-border bg-coax-surface px-3.5 text-xs font-semibold text-coax-primary shadow-2xs transition-colors hover:bg-coax-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary sm:h-9 sm:min-h-9"
           >
             ← Back to {slug}
           </Link>
           <Link
             href={`/site/${slug}/patient`}
-            className="inline-flex h-9 items-center rounded-full px-3.5 text-xs font-medium text-coax-muted transition-colors hover:bg-coax-bg hover:text-coax-text"
+            className="inline-flex min-h-11 items-center rounded-full border border-coax-border/70 bg-white/70 px-3.5 text-xs font-semibold text-coax-text transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary sm:h-9 sm:min-h-9"
           >
             Patient Portal
           </Link>
         </div>
       </header>
 
-      <main className="animate-coax-fade-up public mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+      <main className="animate-coax-fade-up mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-coax-primary">{slug}.coax.com</p><h1 className="mt-1 text-2xl font-bold tracking-tight text-coax-text sm:text-3xl">
+          <p className="text-xs font-semibold uppercase tracking-wider text-coax-primary">{slug}.coax.com</p><h1 className="font-display mt-1 text-3xl font-medium tracking-[-0.025em] text-coax-text sm:text-4xl">
             Book an Appointment
           </h1>
           <p className="mt-1 text-sm text-coax-muted">
@@ -324,166 +349,287 @@ export default function ClinicBookingPage() {
             />
           }
         >
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Select
-              id="treatmentId"
-              label="Treatment / Service"
-              value={treatmentId}
-              onChange={(e) => {
-                const nextId = e.target.value;
-                const nextTreatment = treatments.find((t) => t.id === nextId);
-                setTreatmentId(nextId);
-                setSubmittedType(null);
-                setSubmitError(null);
-                setFieldErrors({});
-                setSelectedLiveSlot(null);
-                setSlotOrWindow(
-                  nextTreatment && !nextTreatment.isInstantBookable
-                    ? "Morning (08:30–12:00)"
-                    : "",
-                );
-              }}
-              options={treatments.map((t) => ({
-                value: t.id,
-                label: `${t.name} (${t.durationMinutes} min${
-                  t.isInstantBookable ? " · Instant" : " · Approval"
-                })`,
-              }))}
-              error={fieldErrors.treatmentId}
-            />
+          {/* Step-by-step Booking Stepper */}
+          <nav
+            aria-label="Booking steps"
+            className="mb-5 grid grid-cols-3 gap-1.5 rounded-2xl border border-coax-border/45 bg-coax-bg/45 p-1"
+          >
+            {(
+              [
+                { num: 1 as const, label: "Service & Time" },
+                { num: 2 as const, label: "Your Details" },
+                { num: 3 as const, label: "Confirm" },
+              ]
+            ).map((s) => {
+              const active = bookStep === s.num;
+              return (
+                <button
+                  key={s.num}
+                  type="button"
+                  aria-current={active ? "step" : undefined}
+                  onClick={() => setBookStep(s.num)}
+                  className={`min-h-10 cursor-pointer rounded-xl px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary ${
+                    active
+                      ? "bg-coax-primary text-white shadow-xs"
+                      : "text-coax-muted hover:bg-white/75 hover:text-coax-text"
+                  }`}
+                >
+                  {s.label}
+                </button>
+              );
+            })}
+          </nav>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                id="preferredDate"
-                label="Preferred Date"
-                type="date"
-                min={new Date().toISOString().slice(0, 10)}
-                value={preferredDate}
-                onChange={(e) => setPreferredDate(e.target.value)}
-                error={fieldErrors.preferredDate}
-              />
-
-              {selectedTreatment?.isInstantBookable ? (
-                <fieldset className="space-y-1.5">
-                  <legend className="text-sm font-medium text-coax-text">
-                    Available Time Slots
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {bookStep === 1 && (
+              <div className="animate-coax-fade-up space-y-5">
+                <fieldset className="space-y-2">
+                  <legend className="text-[13px] font-semibold text-coax-text">
+                    Treatment / Service
                   </legend>
-                  {liveClinicId ? (
-                    slotsLoading ? (
-                      <div
-                        role="status"
-                        aria-label="Checking dentist availability"
-                        className="grid grid-cols-2 gap-2 sm:grid-cols-3"
-                      >
-                        {[0, 1, 2, 3, 4, 5].map((i) => (
-                          <div
-                            key={i}
-                            className="h-11 sm:h-10 animate-pulse rounded-md bg-coax-border"
-                          />
-                        ))}
-                      </div>
-                    ) : liveSlots.length === 0 ? (
-                      <p className="text-xs text-coax-warning">
-                        No open slots on {preferredDate}. Please try another date.
-                      </p>
-                    ) : (
-                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                        {liveSlots.map((slot) => {
-                          const isSelected =
-                            selectedLiveSlot?.startsAt === slot.startsAt &&
-                            selectedLiveSlot?.dentistMembershipId ===
-                              slot.dentistMembershipId;
-                          return (
-                            <button
-                              key={`${slot.dentistMembershipId}-${slot.startsAt}`}
-                              type="button"
-                              aria-pressed={isSelected}
-                              onClick={() => {
-                                setSelectedLiveSlot(slot);
-                                setSlotOrWindow(slot.label);
-                              }}
-                              className={`h-11 sm:h-10 rounded-full border text-xs font-semibold transition-[color,background-color,border-color,box-shadow,transform] duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary ${
-                                isSelected
-                                  ? "border-coax-primary bg-coax-primary text-white shadow-xs"
-                                  : "border-coax-border-input bg-coax-surface text-coax-muted hover:border-coax-border-strong hover:bg-coax-bg"
-                              }`}
-                            >
-                              {slot.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )
+                  {treatments.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-coax-border-strong bg-coax-bg/40 px-4 py-5 text-center text-xs text-coax-muted">
+                      No published treatments found for <strong>{slug}</strong> yet. Once the clinic publishes services, they will appear here.
+                    </div>
                   ) : (
-                    <p className="text-xs text-coax-subtle">
-                      Loading available slots...
+                    <div className="grid gap-2.5 sm:grid-cols-2">
+                      {treatments.map((t) => {
+                        const selected = treatmentId === t.id;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => {
+                              setTreatmentId(t.id);
+                              setSubmittedType(null);
+                              setSubmitError(null);
+                              setFieldErrors({});
+                              setSelectedLiveSlot(null);
+                              setSlotOrWindow(
+                                !t.isInstantBookable ? "Morning (08:30–12:00)" : "",
+                              );
+                            }}
+                            className={`flex cursor-pointer flex-col rounded-xl border p-3.5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary ${
+                              selected
+                                ? "border-coax-primary bg-coax-primary-tint/65 ring-1 ring-coax-primary/25 shadow-xs"
+                                : "border-coax-border/60 bg-white/85 hover:border-coax-primary/40 hover:bg-white"
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="text-sm font-semibold text-coax-text">
+                                {t.name}
+                              </span>
+                              {t.displayPriceUsd != null && (
+                                <span className="shrink-0 text-xs font-bold tabular-nums text-coax-primary">
+                                  ${t.displayPriceUsd}
+                                </span>
+                              )}
+                            </div>
+                            <span className="mt-1 text-[11px] text-coax-subtle">
+                              {t.durationMinutes} min ·{" "}
+                              {t.isInstantBookable ? "Instant booking" : "Approval required"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {fieldErrors.treatmentId && (
+                    <p role="alert" className="text-xs font-medium text-coax-danger">
+                      {fieldErrors.treatmentId}
                     </p>
                   )}
                 </fieldset>
-              ) : (
-                <Select
-                  id="slotOrWindow"
-                  label="Preferred Time Window"
-                  value={slotOrWindow}
-                  onChange={(e) => setSlotOrWindow(e.target.value)}
-                  options={[
-                    { value: "Morning (08:30–12:00)", label: "Morning (08:30–12:00)" },
-                    { value: "Afternoon (12:00–17:00)", label: "Afternoon (12:00–17:00)" },
-                  ]}
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Input
+                    id="preferredDate"
+                    label="Preferred Date"
+                    type="date"
+                    min={new Date().toISOString().slice(0, 10)}
+                    value={preferredDate}
+                    onChange={(e) => setPreferredDate(e.target.value)}
+                    error={fieldErrors.preferredDate}
+                  />
+
+                  {selectedTreatment?.isInstantBookable ? (
+                    <fieldset className="space-y-1.5">
+                      <legend className="text-sm font-medium text-coax-text">
+                        Available Time Slots
+                      </legend>
+                      {liveClinicId ? (
+                        slotsLoading ? (
+                          <div
+                            role="status"
+                            aria-label="Checking dentist availability"
+                            className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+                          >
+                            {[0, 1, 2, 3, 4, 5].map((i) => (
+                              <div
+                                key={i}
+                                className="h-11 sm:h-10 animate-pulse rounded-md bg-coax-border"
+                              />
+                            ))}
+                          </div>
+                        ) : liveSlots.length === 0 ? (
+                          <p className="text-xs text-coax-warning">
+                            No open slots on {preferredDate}. Please try another date.
+                          </p>
+                        ) : (
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            {liveSlots.map((slot) => {
+                              const isSelected =
+                                selectedLiveSlot?.startsAt === slot.startsAt &&
+                                selectedLiveSlot?.dentistMembershipId ===
+                                  slot.dentistMembershipId;
+                              return (
+                                <button
+                                  key={`${slot.dentistMembershipId}-${slot.startsAt}`}
+                                  type="button"
+                                  aria-pressed={isSelected}
+                                  onClick={() => {
+                                    setSelectedLiveSlot(slot);
+                                    setSlotOrWindow(slot.label);
+                                  }}
+                                  className={`h-11 sm:h-10 cursor-pointer rounded-full border text-xs font-semibold transition-[color,background-color,border-color,box-shadow,transform] duration-[300ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary ${
+                                    isSelected
+                                      ? "border-coax-primary bg-coax-primary text-white shadow-xs"
+                                      : "border-coax-border-input bg-coax-surface text-coax-muted hover:border-coax-border-strong hover:bg-coax-bg"
+                                  }`}
+                                >
+                                  {slot.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )
+                      ) : (
+                        <p className="text-xs text-coax-subtle">
+                          Loading available slots...
+                        </p>
+                      )}
+                    </fieldset>
+                  ) : (
+                    <Select
+                      id="slotOrWindow"
+                      label="Preferred Time Window"
+                      value={slotOrWindow}
+                      onChange={(e) => setSlotOrWindow(e.target.value)}
+                      options={[
+                        { value: "Morning (08:30–12:00)", label: "Morning (08:30–12:00)" },
+                        { value: "Afternoon (12:00–17:00)", label: "Afternoon (12:00–17:00)" },
+                      ]}
+                    />
+                  )}
+                </div>
+
+                <div className="flex justify-end pt-1">
+                  <Button type="button" onClick={() => setBookStep(2)}>
+                    Next: Your Details →
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {bookStep === 2 && (
+              <div className="animate-coax-fade-up space-y-4">
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Input
+                    id="fullName"
+                    label="Full Name"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    error={fieldErrors.fullName}
+                    placeholder="Jane Doe"
+                  />
+                  <Input
+                    id="email"
+                    label="Email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    error={fieldErrors.email}
+                    placeholder="jane@example.com"
+                  />
+                  <Input
+                    id="phone"
+                    label="Phone"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    error={fieldErrors.phone}
+                    placeholder="+1 555-0100"
+                  />
+                </div>
+
+                <Textarea
+                  id="notes"
+                  label="Reason or Notes (Optional)"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Any symptoms or scheduling preferences"
                 />
-              )}
-            </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Input
-                id="fullName"
-                label="Full Name"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                error={fieldErrors.fullName}
-                placeholder="Jane Doe"
-              />
-              <Input
-                id="email"
-                label="Email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                error={fieldErrors.email}
-                placeholder="jane@example.com"
-              />
-              <Input
-                id="phone"
-                label="Phone"
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                error={fieldErrors.phone}
-                placeholder="+1 555-0100"
-              />
-            </div>
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <Button type="button" variant="outline" onClick={() => setBookStep(1)}>
+                    ← Back
+                  </Button>
+                  <Button type="button" onClick={() => setBookStep(3)}>
+                    Next: Review →
+                  </Button>
+                </div>
+              </div>
+            )}
 
-            <Textarea
-              id="notes"
-              label="Reason or Notes (Optional)"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Any symptoms or scheduling preferences"
-            />
+            {bookStep === 3 && (
+              <div className="animate-coax-fade-up space-y-4">
+                <div className="divide-y divide-coax-border/40 rounded-xl border border-coax-border/60 bg-white/80 text-sm">
+                  <div className="flex items-center justify-between px-4 py-3">
+                    <span className="text-coax-muted">Service</span>
+                    <span className="font-semibold text-coax-text">
+                      {selectedTreatment?.name ?? "Not selected"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between px-4 py-3">
+                    <span className="text-coax-muted">Date &amp; Time</span>
+                    <span className="font-semibold tabular-nums text-coax-text">
+                      {preferredDate} · {slotOrWindow || "TBD"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between px-4 py-3">
+                    <span className="text-coax-muted">Patient</span>
+                    <span className="font-semibold text-coax-text">
+                      {fullName || "—"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between px-4 py-3">
+                    <span className="text-coax-muted">Contact</span>
+                    <span className="text-coax-text">
+                      {email || "—"} {phone ? `· ${phone}` : ""}
+                    </span>
+                  </div>
+                </div>
 
-            <Button
-              type="submit"
-              className="w-full"
-              size="lg"
-              loading={submitting}
-              disabled={submitting || (selectedTreatment?.isInstantBookable && slotsLoading)}
-            >
-              {selectedTreatment?.isInstantBookable
-                ? "Confirm Instant Appointment"
-                : "Submit Appointment Request"}
-            </Button>
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <Button type="button" variant="outline" onClick={() => setBookStep(2)}>
+                    ← Back
+                  </Button>
+                  <Button
+                    type="submit"
+                    size="lg"
+                    loading={submitting}
+                    disabled={submitting || (selectedTreatment?.isInstantBookable && slotsLoading)}
+                  >
+                    {selectedTreatment?.isInstantBookable
+                      ? "Confirm Instant Appointment"
+                      : "Submit Appointment Request"}
+                  </Button>
+                </div>
+              </div>
+            )}
           </form>
         </Card>
       </main>

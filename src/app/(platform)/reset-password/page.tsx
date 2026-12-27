@@ -83,11 +83,13 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-coax-bg">
+    <div className="coax-page-backdrop min-h-screen">
       <AppHeader />
-      <main className="mx-auto max-w-md px-6 py-10">
+      <main className="animate-coax-fade-up mx-auto max-w-md px-4 pt-28 pb-14 sm:px-6 sm:pt-32 sm:pb-16">
+        <h1 className="font-display mb-4 text-center text-2xl font-semibold tracking-[-0.02em] text-coax-text">
+          Set a New Password
+        </h1>
         <Card
-          title="Set a New Password"
           description="Choose a new password for your COAX account."
         >
           {state === "checking" && (

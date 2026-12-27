@@ -61,15 +61,15 @@ function MetricCard({
   delayClass?: string;
 }) {
   const iconTone = {
-    primary: "bg-coax-primary-tint text-coax-primary border border-coax-primary/15",
-    info: "bg-coax-info-bg text-coax-info border border-coax-info-border",
-    success: "bg-coax-success-bg text-coax-success border border-coax-success-border",
-    warning: "bg-coax-warning-bg text-coax-warning border border-coax-warning-border",
+    primary: "bg-coax-primary-tint text-coax-primary border border-coax-border",
+    info: "bg-coax-surface-muted text-coax-text border border-coax-border",
+    success: "bg-coax-surface-muted text-coax-text border border-coax-border",
+    warning: "bg-coax-primary-tint text-coax-primary border border-coax-border",
   }[tone];
 
   return (
     <div
-      className={`coax-layer-card coax-card-interactive rounded-xl border border-coax-border bg-coax-surface p-5 ${delayClass}`}
+      className={`coax-layer-card coax-glass-card coax-card-interactive rounded-[28px] border p-5 sm:p-6 ${delayClass}`}
     >
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-coax-subtle">
@@ -77,12 +77,12 @@ function MetricCard({
         </p>
         <span
           aria-hidden="true"
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconTone}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${iconTone}`}
         >
           {icon}
         </span>
       </div>
-      <p className="mt-3 text-3xl font-bold tracking-[-0.025em] text-coax-text tabular-nums">
+      <p className="font-display mt-3.5 text-4xl font-medium tracking-[-0.03em] text-coax-text">
         <AnimatedNumber value={value} />
       </p>
       <p className="mt-1 text-xs text-coax-muted">{hint}</p>
@@ -189,7 +189,7 @@ export default function ClinicDashboardPage() {
   return (
     <div className="space-y-5">
       {/* Tasky-inspired greeting banner with subtle geometric brand motif */}
-      <section className="coax-greeting-pattern coax-layer-panel flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-coax-border bg-coax-surface p-6 shadow-[var(--coax-shadow-card)]">
+      <section className="coax-greeting-pattern coax-layer-panel flex flex-wrap items-center justify-between gap-4 rounded-3xl border p-6">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider text-coax-primary">
             {new Date().toLocaleDateString(undefined, {
@@ -210,7 +210,7 @@ export default function ClinicDashboardPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`${basePath}/appointments`}
-            className="inline-flex h-11 items-center justify-center rounded-full bg-coax-primary px-5 text-sm font-semibold text-white shadow-xs transition-[background-color,transform] duration-150 hover:bg-coax-primary-hover active:scale-[0.97] sm:h-10"
+            className="coax-glass-btn inline-flex h-11 items-center justify-center rounded-full bg-coax-primary px-5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_8px_20px_-10px_rgba(16,43,39,0.42)] hover:bg-coax-primary-hover sm:h-10"
           >
             Open queue
           </Link>
@@ -225,7 +225,7 @@ export default function ClinicDashboardPage() {
       {pending.length > 0 && (
         <section
           aria-labelledby="pending-heading"
-          className="coax-stagger-1 rounded-2xl border border-coax-warning-border bg-coax-warning-bg p-5 shadow-2xs"
+          className="animate-coax-fade-up coax-stagger-1 rounded-2xl border border-coax-warning-border bg-coax-warning-bg p-5 shadow-2xs"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -340,7 +340,7 @@ export default function ClinicDashboardPage() {
 
       {/* Visual Schedule Overview + Next Up Split */}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
-        <section className="overflow-hidden rounded-2xl border border-coax-border bg-coax-surface shadow-[var(--coax-shadow-card)]">
+        <section className="coax-glass-panel coax-layer-panel coax-delay-2 overflow-hidden rounded-2xl border">
           <header className="flex items-center justify-between border-b border-coax-border px-5 py-4">
             <div>
               <h2 className="text-sm font-semibold text-coax-text">Next up</h2>

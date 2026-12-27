@@ -60,7 +60,7 @@ export function CookieConsentBanner() {
     <div
       role="region"
       aria-label="Cookie notice"
-      className="coax-glass-float animate-coax-slide-up fixed inset-x-3 bottom-3 z-50 mx-auto max-w-4xl rounded-2xl border border-coax-border p-4 shadow-[var(--coax-shadow-float)] sm:inset-x-6 sm:bottom-5"
+      className="animate-coax-slide-up fixed inset-x-3 bottom-3 z-50 mx-auto max-w-4xl rounded-2xl border border-coax-border bg-coax-surface/95 p-4 shadow-[var(--coax-shadow-float)] backdrop-blur-md sm:inset-x-6 sm:bottom-5"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-coax-muted">

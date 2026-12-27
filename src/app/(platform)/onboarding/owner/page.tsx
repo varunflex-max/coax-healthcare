@@ -42,6 +42,7 @@ export default function OwnerOnboardingPage() {
   const [authMode, setAuthMode] = React.useState<AuthMode>("register");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
   const [authUser, setAuthUser] = React.useState<{
     id: string;
     email: string;
@@ -58,6 +59,7 @@ export default function OwnerOnboardingPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [step, setStep] = React.useState<1 | 2 | 3>(1);
 
   const loadOwnerState = React.useCallback(async () => {
     try {
@@ -97,6 +99,10 @@ export default function OwnerOnboardingPage() {
         // policy; this check keeps the two onboarding flows consistent.
         if (password.length < 8) {
           setAuthError("Password must be at least 8 characters.");
+          return;
+        }
+        if (password !== confirmPassword) {
+          setAuthError("Passwords do not match.");
           return;
         }
         const { data, error: signUpErr } = await supabase.auth.signUp({
@@ -384,7 +390,7 @@ export default function OwnerOnboardingPage() {
   return (
     <div className="coax-hero-backdrop min-h-screen">
       <AppHeader />
-      <main className="animate-coax-fade-up public mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6 sm:py-12">
+      <main className="animate-coax-fade-up mx-auto max-w-2xl space-y-6 px-4 pt-24 pb-12 sm:px-6 sm:pt-28">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-coax-text sm:text-3xl">
             Clinic Owner &amp; Manager Portal
@@ -395,11 +401,56 @@ export default function OwnerOnboardingPage() {
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start">
-          <Card
-            title="1. Owner / Manager Account"
-            description="Supabase Auth account boundary"
-          >
+        {/* 3-Step Wizard Stepper */}
+        <nav
+          aria-label="Onboarding steps"
+          className="grid grid-cols-3 gap-2 rounded-2xl border border-white/75 bg-white/55 p-1.5 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
+        >
+          {(
+            [
+              { num: 1 as const, label: "Account" },
+              { num: 2 as const, label: "Plan" },
+              { num: 3 as const, label: "Clinics" },
+            ]
+          ).map((item) => {
+            const active = step === item.num;
+            const done =
+              (item.num === 1 && Boolean(authUser)) ||
+              (item.num === 2 && Boolean(subscription)) ||
+              (item.num === 3 && clinics.length > 0);
+            return (
+              <button
+                key={item.num}
+                type="button"
+                aria-current={active ? "step" : undefined}
+                onClick={() => setStep(item.num)}
+                className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary sm:min-h-10 sm:text-[13px] ${
+                  active
+                    ? "bg-coax-primary text-white shadow-sm"
+                    : "text-coax-muted hover:bg-white/70 hover:text-coax-text"
+                }`}
+              >
+                <span className="truncate">{item.label}</span>
+                {done && !active && (
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-coax-success-bg text-[10px] font-bold text-coax-success"
+                  >
+                    ✓
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Page 1: Owner / Manager Account */}
+        {step === 1 && (
+          <div className="animate-coax-fade-up space-y-4">
+            <Card
+              title="1. Owner / Manager Account"
+              description="Supabase Auth account boundary"
+            >
             {authError && (
               <div className="mb-3">
                 <Alert tone="danger">{authError}</Alert>
@@ -474,6 +525,10 @@ export default function OwnerOnboardingPage() {
                       size="sm"
                       variant={authMode === mode ? "primary" : "outline"}
                       onClick={() => {
+                        if (mode === "login") {
+                          router.push("/login");
+                          return;
+                        }
                         setAuthMode(mode);
                         setAuthError(null);
                         setAuthMessage(null);
@@ -508,6 +563,17 @@ export default function OwnerOnboardingPage() {
                       placeholder="Minimum 8 characters"
                     />
                   )}
+                  {authMode === "register" && (
+                    <Input
+                      id="owner-confirm-password"
+                      label="Confirm Password"
+                      type="password"
+                      required
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Re-enter your password"
+                    />
+                  )}
                   <Button type="submit" className="w-full" disabled={busy}>
                     {authMode === "register"
                       ? "Create Owner Account"
@@ -518,12 +584,22 @@ export default function OwnerOnboardingPage() {
                 </form>
               </>
             )}
-          </Card>
+            </Card>
+            <div className="flex justify-end">
+              <Button onClick={() => setStep(2)}>
+                Next: Choose Plan →
+              </Button>
+            </div>
+          </div>
+        )}
 
-          <Card
-            title="2. Choose Trial or Paid Subscription (USD)"
-            description="Start a 7-day free trial or configure a paid clinic-size program (1–5 clinics)"
-          >
+        {/* Page 2: Choose Trial or Paid Subscription */}
+        {step === 2 && (
+          <div className="animate-coax-fade-up space-y-4">
+            <Card
+              title="2. Choose Trial or Paid Subscription (USD)"
+              description="Start a 7-day free trial or configure a paid clinic-size program (1–5 clinics)"
+            >
             <div className="mb-4 rounded-lg border border-coax-border bg-coax-bg p-3">
               <LegalAcceptanceCheckbox
                 id="owner-legal-accept"
@@ -540,18 +616,39 @@ export default function OwnerOnboardingPage() {
               onUpgradeClinicSize={handleUpgradeClinicSize}
             />
             {!authUser && (
-              <p className="mt-3 text-xs text-coax-subtle">
-                Sign in or create an owner account in Step 1 to activate a trial
-                or start a paid subscription.
-              </p>
+              <div className="mt-3 rounded-xl border border-coax-warning-border bg-coax-warning-bg px-3.5 py-2.5 text-xs text-coax-warning">
+                Sign in or verify your email in the <strong>Account</strong> step to unlock trial activation and Razorpay payment.
+              </div>
             )}
-          </Card>
-        </div>
+            {authUser && authUser.emailConfirmed === false && (
+              <div className="mt-3 rounded-xl border border-coax-warning-border bg-coax-warning-bg px-3.5 py-2.5 text-xs text-coax-warning">
+                Verify your email address first before starting a trial or payment.
+              </div>
+            )}
+            {authUser && !termsAccepted && (
+              <div className="mt-3 rounded-xl border border-coax-info-border bg-coax-info-bg px-3.5 py-2.5 text-xs text-coax-info">
+                Check the Terms &amp; Privacy box above to enable the trial and payment buttons.
+              </div>
+            )}
+            </Card>
+            <div className="flex items-center justify-between gap-3">
+              <Button variant="outline" onClick={() => setStep(1)}>
+                ← Back: Account
+              </Button>
+              <Button onClick={() => setStep(3)}>
+                Next: Register Clinic →
+              </Button>
+            </div>
+          </div>
+        )}
 
-        <Card
-          title="3. Register & Manage Clinics"
-          description={`Registered clinics: ${clinics.length} of ${MAX_CLINICS_PER_ACCOUNT}`}
-        >
+        {/* Page 3: Register & Manage Clinics */}
+        {step === 3 && (
+          <div className="animate-coax-fade-up space-y-4">
+            <Card
+              title="3. Register & Manage Clinics"
+              description={`Registered clinics: ${clinics.length} of ${MAX_CLINICS_PER_ACCOUNT}`}
+            >
           {error && (
             <div className="mb-4">
               <Alert tone="danger">{error}</Alert>
@@ -567,27 +664,32 @@ export default function OwnerOnboardingPage() {
             {clinics.map((clinic) => (
               <div
                 key={clinic.id}
-                className="flex items-center justify-between rounded-lg border border-coax-border p-4"
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-coax-border/70 bg-white/85 p-4 shadow-2xs transition-[border-color,box-shadow] duration-200 hover:border-coax-primary/40 hover:shadow-sm"
               >
-                <div>
-                  <p className="text-sm font-semibold text-coax-text">
-                    {clinic.name}
-                  </p>
-                  <p className="text-xs text-coax-subtle">
-                    {clinic.slug}.coax.com · {clinic.timezone}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-coax-text">
+                      {clinic.name}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-coax-subtle">
+                      {clinic.slug}.coax.com
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-coax-muted">
+                      {clinic.timezone}
+                    </p>
+                  </div>
                   <StatusBadge label={clinic.status} tone="success" />
+                </div>
+                <div className="flex flex-wrap items-center gap-2 border-t border-coax-border/30 pt-3">
                   <Link
                     href={`/site/${clinic.slug}/admin/verification`}
-                    className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md border border-coax-border-input bg-coax-surface px-3 py-1.5 text-xs font-medium text-coax-text hover:bg-coax-bg sm:min-h-0"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full border border-coax-border-input bg-coax-surface px-3 py-1.5 text-xs font-medium text-coax-text transition-colors hover:bg-coax-bg sm:min-h-8"
                   >
                     Verification
                   </Link>
                   <Link
                     href={`/site/${clinic.slug}/admin`}
-                    className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md bg-coax-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-coax-primary-hover sm:min-h-0"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-coax-primary px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-coax-primary-hover sm:min-h-8"
                   >
                     Open admin
                   </Link>
@@ -636,7 +738,14 @@ export default function OwnerOnboardingPage() {
               </Button>
             </div>
           </form>
-        </Card>
+            </Card>
+            <div className="flex justify-start">
+              <Button variant="outline" onClick={() => setStep(2)}>
+                ← Back: Plan
+              </Button>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

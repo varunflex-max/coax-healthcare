@@ -2,12 +2,14 @@ import * as React from "react";
 
 type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "lg";
+export type ButtonStatus = "idle" | "submitting" | "success" | "error";
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
+  status?: ButtonStatus;
   pill?: boolean;
   /** React 19 passes `ref` through to the underlying button element. */
   ref?: React.Ref<HTMLButtonElement>;
@@ -15,28 +17,29 @@ export interface ButtonProps
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-coax-primary text-white shadow-xs hover:bg-coax-primary-hover hover:shadow-md border border-transparent",
+    "coax-glass-btn-primary bg-coax-primary text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.26),0_6px_16px_-8px_rgba(16,43,39,0.42)] hover:bg-coax-primary-hover hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.34),0_12px_24px_-10px_rgba(16,43,39,0.48)] border border-transparent",
   secondary:
-    "bg-coax-secondary text-white shadow-xs hover:bg-coax-secondary-hover hover:shadow-md border border-transparent",
+    "bg-coax-secondary text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-8px_rgba(20,28,26,0.35)] hover:bg-coax-secondary-hover hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_12px_24px_-10px_rgba(20,28,26,0.42)] border border-transparent",
   outline:
-    "bg-coax-surface text-coax-text border border-coax-border-input shadow-2xs hover:bg-coax-bg hover:border-coax-border-strong",
+    "coax-glass-control text-coax-text border border-white/80 hover:border-coax-border-strong",
   ghost:
-    "bg-transparent text-coax-muted hover:bg-coax-surface-muted hover:text-coax-text border border-transparent",
+    "bg-transparent text-coax-muted hover:bg-white/65 hover:text-coax-text border border-transparent",
   danger:
-    "bg-coax-danger text-white shadow-xs hover:bg-coax-danger-hover hover:shadow-md border border-transparent",
+    "bg-coax-danger text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_16px_-8px_rgba(127,21,53,0.4)] hover:bg-coax-danger-hover hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_12px_24px_-10px_rgba(127,21,53,0.48)] border border-transparent",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  // Mobile keeps a 44px minimum touch target; pointer devices can be tighter.
-  sm: "h-11 sm:h-8 px-3 text-xs",
-  md: "h-11 sm:h-9 px-3.5 text-sm",
-  lg: "h-11 sm:h-10 px-5 text-sm",
+  // Compact SaaS density across viewports while keeping touch-friendly mobile controls.
+  sm: "h-9 sm:h-7.5 px-2.5 text-xs",
+  md: "h-10 sm:h-8.5 px-3 text-[13px]",
+  lg: "h-10.5 sm:h-9.5 px-4 text-[13px]",
 };
 
 export function Button({
   variant = "primary",
   size = "md",
   loading = false,
+  status = "idle",
   pill = false,
   disabled,
   className = "",
@@ -44,18 +47,38 @@ export function Button({
   type = "button",
   ...props
 }: ButtonProps) {
+  const isSubmitting = loading || status === "submitting";
+  const isSuccess = !isSubmitting && status === "success";
+
   return (
     <button
       type={type}
-      disabled={disabled || loading}
-      className={`coax-arrow-nudge inline-flex cursor-pointer items-center justify-center gap-2 font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-150 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary/70 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${pill ? "rounded-full" : "rounded-lg"} ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      disabled={disabled || isSubmitting}
+      aria-busy={isSubmitting || undefined}
+      className={`coax-arrow-nudge coax-glass-btn inline-flex cursor-pointer items-center justify-center gap-1.5 font-medium whitespace-nowrap motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coax-primary/70 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${
+        pill ? "rounded-full" : "rounded-xl"
+      } ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...props}
     >
-      {loading && (
+      {isSubmitting && (
         <span
           aria-hidden="true"
-          className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
+          className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
         />
+      )}
+      {isSuccess && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="animate-coax-scale-in h-3.5 w-3.5 shrink-0"
+        >
+          <path d="M5 12l5 5L20 7" />
+        </svg>
       )}
       {children}
     </button>

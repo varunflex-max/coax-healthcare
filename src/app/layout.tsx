@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import {
   Bricolage_Grotesque,
   DM_Sans,
+  Instrument_Serif,
   Manrope,
+  Sora,
 } from "next/font/google";
+import { AmbientBackdrop } from "@/components/shell/AmbientBackdrop";
 import { WebVitalsReporter } from "@/components/shell/WebVitalsReporter";
 import { CookieConsentBanner } from "@/components/legal/CookieConsentBanner";
 import "./globals.css";
@@ -29,6 +32,21 @@ const bricolage = Bricolage_Grotesque({
   weight: ["500", "600", "700"],
 });
 
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-serif",
+  weight: ["400"],
+  style: ["normal", "italic"],
+});
+
+const sora = Sora({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-sora",
+  weight: ["800"],
+});
+
 // CSP nonces are issued per request by src/middleware.ts. Next.js can only
 // attach a per-request nonce to inline framework scripts during dynamic
 // rendering, so nonce-protected pages must not be prerendered at build time.
@@ -48,11 +66,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${manrope.variable} ${dmSans.variable} ${bricolage.variable}`}
+      className={`${manrope.variable} ${dmSans.variable} ${bricolage.variable} ${instrumentSerif.variable} ${sora.variable}`}
     >
       <body
-        className={`${manrope.className} coax-ambient-canvas min-h-screen bg-coax-bg text-coax-text antialiased`}
+        suppressHydrationWarning
+        className={`${manrope.className} relative min-h-screen bg-coax-bg text-coax-text antialiased`}
       >
+        <AmbientBackdrop />
         <WebVitalsReporter />
         {children}
         <CookieConsentBanner />
